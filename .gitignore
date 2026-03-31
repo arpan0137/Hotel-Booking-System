@@ -1,0 +1,23 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio
+.vs/
+*.user
+
+# Backup temp files
+*.Backup.tmp
+
+# SQLite database (generated at runtime)
+*.db
+*.db-shm
+*.db-wal
+
+# Node / React
+node_modules/
+dist/
+
+# Environment
+.env
+.env.local
