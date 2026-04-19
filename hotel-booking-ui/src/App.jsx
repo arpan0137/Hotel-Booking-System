@@ -1,0 +1,60 @@
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { AuthProvider } from './context/AuthContext'
+import Navbar from './components/Navbar'
+import Footer from './components/Footer'
+import ProtectedRoute from './components/ProtectedRoute'
+import Home from './pages/Home'
+import Login from './pages/Login'
+import Register from './pages/Register'
+import RegisterHotelAdmin from './pages/RegisterHotelAdmin'
+import Bookings from './pages/Bookings'
+import HotelDetails from './pages/HotelDetails'
+import AdminPanel from './pages/AdminPanel'
+import HotelAdminDashboard from './pages/HotelAdminDashboard'
+import './App.css'
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <div className="app-wrapper">
+          <Navbar />
+          <main className="main-content">
+            <Routes>
+              {/* Public Routes */}
+              <Route path="/" element={<Home />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/register-hotel-admin" element={<RegisterHotelAdmin />} />
+              <Route path="/hotels/:id" element={<HotelDetails />} />
+
+              {/* Customer Only */}
+              <Route path="/bookings" element={
+                <ProtectedRoute allowedRoles={['user']}>
+                  <Bookings />
+                </ProtectedRoute>
+              } />
+
+              {/* Hotel Admin Only */}
+              <Route path="/hotel-admin" element={
+                <ProtectedRoute allowedRoles={['hotel_admin']}>
+                  <HotelAdminDashboard />
+                </ProtectedRoute>
+              } />
+
+              {/* Super Admin Only */}
+              <Route path="/admin" element={
+                <ProtectedRoute allowedRoles={['super_admin']}>
+                  <AdminPanel />
+                </ProtectedRoute>
+              } />
+            </Routes>
+          </main>
+          <Footer />
+        </div>
+      </AuthProvider>
+    </BrowserRouter>
+  )
+}
+
+export default App
