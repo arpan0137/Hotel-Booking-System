@@ -41,7 +41,15 @@ public class HotelsController : ControllerBase
             Amenities = string.IsNullOrWhiteSpace(hotel.Amenities) 
                 ? new List<string>() 
                 : hotel.Amenities.Split(',').Select(a => a.Trim()).ToList(),
-            ImageUrl = hotel.ImageUrl,
+            ImageUrl = hotel.Images.FirstOrDefault(i => i.IsPrimary)?.ImageUrl 
+                       ?? hotel.Images.FirstOrDefault()?.ImageUrl 
+                       ?? string.Empty,
+            Images = hotel.Images.Select(i => new HotelImageDTO 
+            { 
+                Id = i.Id, 
+                ImageUrl = i.ImageUrl, 
+                IsPrimary = i.IsPrimary 
+            }).ToList(),
             StarCategory = hotel.StarCategory,
             Rating = hotel.Rating,
             ReviewCount = hotel.ReviewCount,
@@ -53,7 +61,7 @@ public class HotelsController : ControllerBase
     [HttpGet("search")]
     public async Task<IActionResult> Search([FromQuery] string location)
     {
-        var query = _context.Hotels.AsQueryable();
+        var query = _context.Hotels.Include(h => h.Images).AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(location))
         {
@@ -68,7 +76,7 @@ public class HotelsController : ControllerBase
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id)
     {
-        var hotel = await _context.Hotels.FindAsync(id);
+        var hotel = await _context.Hotels.Include(h => h.Images).FirstOrDefaultAsync(h => h.Id == id);
         if (hotel == null) return NotFound(new { message = "Hotel not found" });
 
         return Ok(MapToResponseDTO(hotel));
@@ -80,7 +88,7 @@ public class HotelsController : ControllerBase
     public async Task<IActionResult> GetMyHotels()
     {
         var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-        var hotels = await _context.Hotels.Where(h => h.OwnerId == userId).ToListAsync();
+        var hotels = await _context.Hotels.Include(h => h.Images).Where(h => h.OwnerId == userId).ToListAsync();
         return Ok(hotels.Select(MapToResponseDTO));
     }
 
@@ -99,9 +107,14 @@ public class HotelsController : ControllerBase
             AvailableRooms = dto.AvailableRooms,
             Description = dto.Description,
             Amenities = dto.Amenities,
-            ImageUrl = dto.ImageUrl,
             StarCategory = dto.StarCategory,
-            OwnerId = userId
+            OwnerId = userId,
+            Images = dto.Images.Select(i => new HotelImage 
+            { 
+                ImageUrl = i.ImageUrl, 
+                PublicId = i.PublicId, 
+                IsPrimary = i.IsPrimary 
+            }).ToList()
         };
 
         _context.Hotels.Add(hotel);
@@ -116,7 +129,7 @@ public class HotelsController : ControllerBase
     public async Task<IActionResult> UpdateHotel(int id, [FromBody] UpdateHotelDTO dto)
     {
         var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-        var hotel = await _context.Hotels.FindAsync(id);
+        var hotel = await _context.Hotels.Include(h => h.Images).FirstOrDefaultAsync(h => h.Id == id);
 
         if (hotel == null) return NotFound(new { message = "Hotel not found" });
         if (hotel.OwnerId != userId) return Forbid(); // Check ownership
@@ -127,8 +140,38 @@ public class HotelsController : ControllerBase
         hotel.AvailableRooms = dto.AvailableRooms;
         hotel.Description = dto.Description;
         hotel.Amenities = dto.Amenities;
-        hotel.ImageUrl = dto.ImageUrl;
         hotel.StarCategory = dto.StarCategory;
+
+        // Update Images
+        // 1. Identify images to delete from Cloudinary
+        var currentPublicIds = hotel.Images.Select(i => i.PublicId).ToList();
+        var newPublicIds = dto.Images.Select(i => i.PublicId).ToList();
+        var toDelete = hotel.Images.Where(i => !newPublicIds.Contains(i.PublicId)).ToList();
+
+        foreach (var img in toDelete)
+        {
+            await _cloudinary.DestroyAsync(new DeletionParams(img.PublicId));
+            _context.HotelImages.Remove(img);
+        }
+
+        // 2. Add new images or update existing ones
+        foreach (var imgDto in dto.Images)
+        {
+            var existingImg = hotel.Images.FirstOrDefault(i => i.PublicId == imgDto.PublicId);
+            if (existingImg == null)
+            {
+                hotel.Images.Add(new HotelImage 
+                { 
+                    ImageUrl = imgDto.ImageUrl, 
+                    PublicId = imgDto.PublicId, 
+                    IsPrimary = imgDto.IsPrimary 
+                });
+            }
+            else
+            {
+                existingImg.IsPrimary = imgDto.IsPrimary;
+            }
+        }
 
         await _context.SaveChangesAsync();
         return Ok(MapToResponseDTO(hotel));
@@ -140,10 +183,19 @@ public class HotelsController : ControllerBase
     public async Task<IActionResult> DeleteHotel(int id)
     {
         var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-        var hotel = await _context.Hotels.FindAsync(id);
+        var hotel = await _context.Hotels.Include(h => h.Images).FirstOrDefaultAsync(h => h.Id == id);
 
         if (hotel == null) return NotFound(new { message = "Hotel not found" });
         if (hotel.OwnerId != userId) return Forbid(); // Check ownership
+
+        // Delete images from Cloudinary
+        foreach (var img in hotel.Images)
+        {
+            if (!string.IsNullOrEmpty(img.PublicId))
+            {
+                await _cloudinary.DestroyAsync(new DeletionParams(img.PublicId));
+            }
+        }
 
         _context.Hotels.Remove(hotel);
         await _context.SaveChangesAsync();
@@ -170,6 +222,10 @@ public class HotelsController : ControllerBase
         if (uploadResult.Error != null)
             return BadRequest(new { message = uploadResult.Error.Message });
 
-        return Ok(new { imageUrl = uploadResult.SecureUrl.ToString() });
+        return Ok(new 
+        { 
+            imageUrl = uploadResult.SecureUrl.ToString(),
+            publicId = uploadResult.PublicId 
+        });
     }
 }

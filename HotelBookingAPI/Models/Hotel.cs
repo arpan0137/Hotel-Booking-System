@@ -20,4 +20,5 @@ public class Hotel
 
     // Navigation Property
     public User? Owner { get; set; }
+    public List<HotelImage> Images { get; set; } = new();
 }

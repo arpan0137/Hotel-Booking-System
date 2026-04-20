@@ -7,13 +7,16 @@ function HotelDetails() {
   const [hotel, setHotel] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [activeImage, setActiveImage] = useState('')
 
   useEffect(() => {
     const fetchHotel = async () => {
       try {
         const res = await fetch(`http://localhost:5136/api/hotels/${id}`)
         if (!res.ok) throw new Error('Hotel not found')
-        setHotel(await res.json())
+        const data = await res.json()
+        setHotel(data)
+        setActiveImage(data.imageUrl)
       } catch {
         setError('Hotel not found or server unavailable.')
       } finally {
@@ -22,6 +25,20 @@ function HotelDetails() {
     }
     fetchHotel()
   }, [id])
+
+  const handleNext = () => {
+    if (!hotel?.images?.length) return
+    const currentIndex = hotel.images.findIndex(img => img.imageUrl === activeImage)
+    const nextIndex = (currentIndex + 1) % hotel.images.length
+    setActiveImage(hotel.images[nextIndex].imageUrl)
+  }
+
+  const handlePrev = () => {
+    if (!hotel?.images?.length) return
+    const currentIndex = hotel.images.findIndex(img => img.imageUrl === activeImage)
+    const prevIndex = (currentIndex - 1 + hotel.images.length) % hotel.images.length
+    setActiveImage(hotel.images[prevIndex].imageUrl)
+  }
 
   if (loading) {
     return (
@@ -58,13 +75,51 @@ function HotelDetails() {
         ← Back to results
       </button>
 
-      {/* Hero Image */}
-      <img
-        src={hotel.imageUrl || fallbackImage}
-        alt={hotel.name}
-        className="w-full h-64 object-cover rounded-2xl mb-6"
-        onError={(e) => { e.target.src = fallbackImage }}
-      />
+      {/* Image Gallery */}
+      <div className="mb-8">
+        <div className="relative group aspect-video w-full rounded-3xl overflow-hidden shadow-lg border border-gray-100 bg-gray-50 mb-4">
+          <img
+            src={activeImage || fallbackImage}
+            alt={hotel.name}
+            className="w-full h-full object-cover transition-opacity duration-300"
+            onError={(e) => { e.target.src = fallbackImage }}
+          />
+
+          {/* Navigation Arrows */}
+          {hotel.images && hotel.images.length > 1 && (
+            <>
+              <button 
+                onClick={handlePrev}
+                className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white p-2 rounded-full shadow-md transition-all opacity-0 group-hover:opacity-100 cursor-pointer border-none"
+              >
+                <span className="text-gray-800 text-lg">❮</span>
+              </button>
+              <button 
+                onClick={handleNext}
+                className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white p-2 rounded-full shadow-md transition-all opacity-0 group-hover:opacity-100 cursor-pointer border-none"
+              >
+                <span className="text-gray-800 text-lg">❯</span>
+              </button>
+            </>
+          )}
+        </div>
+        
+        {hotel.images && hotel.images.length > 1 && (
+          <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+            {hotel.images.map((img, idx) => (
+              <button
+                key={img.id || idx}
+                onClick={() => setActiveImage(img.imageUrl)}
+                className={`flex-shrink-0 w-20 h-20 rounded-xl overflow-hidden border-2 transition-all ${
+                  activeImage === img.imageUrl ? 'border-teal-600 ring-2 ring-teal-100' : 'border-transparent opacity-70 hover:opacity-100'
+                }`}
+              >
+                <img src={img.imageUrl} className="w-full h-full object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Main Card */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">

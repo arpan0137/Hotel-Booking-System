@@ -21,7 +21,7 @@ function HotelAdminDashboard() {
     description: '',
     amenities: '',
     starCategory: 3,
-    imageUrl: ''
+    images: [] // Array of { imageUrl, publicId, isPrimary }
   })
 
   useEffect(() => {
@@ -47,24 +47,38 @@ function HotelAdminDashboard() {
   }
 
   const handleImageUpload = async (e) => {
-    const file = e.target.files[0]
-    if (!file) return
+    const files = Array.from(e.target.files)
+    if (files.length === 0) return
 
     setUploadingImage(true)
-    const formData = new FormData()
-    formData.append('file', file)
-
+    
     try {
-      const res = await fetch('http://localhost:5136/api/hotels/upload-image', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: formData
-      })
+      const uploadedImages = []
       
-      if (res.ok) {
-        const data = await res.json()
-        setFormData(prev => ({ ...prev, imageUrl: data.imageUrl }))
+      for (const file of files) {
+        const formDataUpload = new FormData()
+        formDataUpload.append('file', file)
+
+        const res = await fetch('http://localhost:5136/api/hotels/upload-image', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: formDataUpload
+        })
+        
+        if (res.ok) {
+          const data = await res.json()
+          uploadedImages.push({
+            imageUrl: data.imageUrl,
+            publicId: data.publicId,
+            isPrimary: formData.images.length === 0 && uploadedImages.length === 0 // Set first as primary
+          })
+        }
       }
+      
+      setFormData(prev => ({ 
+        ...prev, 
+        images: [...prev.images, ...uploadedImages] 
+      }))
     } catch {
       // Handle error
     } finally {
@@ -72,14 +86,39 @@ function HotelAdminDashboard() {
     }
   }
 
+  const removeImage = (publicId) => {
+    setFormData(prev => ({
+      ...prev,
+      images: prev.images.filter(img => img.publicId !== publicId)
+    }))
+  }
+
+  const setPrimaryImage = (publicId) => {
+    setFormData(prev => ({
+      ...prev,
+      images: prev.images.map(img => ({
+        ...img,
+        isPrimary: img.publicId === publicId
+      }))
+    }))
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     
     const payload = {
-      ...formData,
+      name: formData.name,
+      location: formData.location,
       pricePerNight: Number(formData.pricePerNight),
       availableRooms: Number(formData.availableRooms),
-      starCategory: Number(formData.starCategory)
+      description: formData.description,
+      amenities: formData.amenities,
+      starCategory: Number(formData.starCategory),
+      images: formData.images.map(img => ({
+        imageUrl: img.imageUrl,
+        publicId: img.publicId,
+        isPrimary: img.isPrimary
+      }))
     }
 
     const url = isEditing 
@@ -132,7 +171,7 @@ function HotelAdminDashboard() {
       description: hotel.description || '',
       amenities: hotel.amenities ? hotel.amenities.join(', ') : '',
       starCategory: hotel.starCategory || 3,
-      imageUrl: hotel.imageUrl || ''
+      images: hotel.images || []
     })
     setIsEditing(true)
     setShowModal(true)
@@ -148,7 +187,7 @@ function HotelAdminDashboard() {
       description: '',
       amenities: '',
       starCategory: 3,
-      imageUrl: ''
+      images: []
     })
     setIsEditing(false)
   }
@@ -257,11 +296,42 @@ function HotelAdminDashboard() {
                     {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n} Stars</option>)}
                   </select>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Image Upload</label>
-                  <input type="file" accept="image/*" onChange={handleImageUpload} className="w-full text-sm" />
-                  {uploadingImage && <span className="text-xs text-teal-600 mt-1 block">Uploading...</span>}
-                  {formData.imageUrl && <img src={formData.imageUrl} alt="Preview" className="h-12 mt-2 rounded" />}
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Hotel Images</label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
+                    {formData.images.map((img, idx) => (
+                      <div key={idx} className="relative group aspect-square rounded-xl overflow-hidden border border-gray-200">
+                        <img src={img.imageUrl} className="w-full h-full object-cover" />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                          <button 
+                            type="button"
+                            onClick={() => setPrimaryImage(img.publicId)}
+                            className={`p-1.5 rounded-full ${img.isPrimary ? 'bg-yellow-400 text-white' : 'bg-white text-gray-700 hover:bg-yellow-400 hover:text-white'} transition-colors`}
+                            title="Set as Main Image"
+                          >
+                            ⭐
+                          </button>
+                          <button 
+                            type="button"
+                            onClick={() => removeImage(img.publicId)}
+                            className="p-1.5 rounded-full bg-white text-red-500 hover:bg-red-500 hover:text-white transition-colors"
+                            title="Remove Image"
+                          >
+                            🗑️
+                          </button>
+                        </div>
+                        {img.isPrimary && (
+                          <div className="absolute top-2 left-2 bg-yellow-400 text-white text-[10px] px-2 py-0.5 rounded-full font-bold uppercase">Main</div>
+                        )}
+                      </div>
+                    ))}
+                    <label className="aspect-square rounded-xl border-2 border-dashed border-gray-200 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50 transition-colors">
+                      <span className="text-2xl text-gray-400">+</span>
+                      <span className="text-xs text-gray-500">Add Photo</span>
+                      <input type="file" multiple accept="image/*" onChange={handleImageUpload} className="hidden" />
+                    </label>
+                  </div>
+                  {uploadingImage && <div className="text-xs text-teal-600 animate-pulse">Uploading photos...</div>}
                 </div>
               </div>
 

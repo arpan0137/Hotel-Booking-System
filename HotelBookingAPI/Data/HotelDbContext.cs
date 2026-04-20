@@ -9,6 +9,7 @@ public class HotelDbContext : DbContext
 
     public DbSet<Hotel> Hotels => Set<Hotel>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<HotelImage> HotelImages => Set<HotelImage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -17,10 +18,20 @@ public class HotelDbContext : DbContext
             .IsUnique();
 
         modelBuilder.Entity<Hotel>()
+            .Property(h => h.PricePerNight)
+            .HasColumnType("decimal(18,2)");
+
+        modelBuilder.Entity<Hotel>()
             .HasOne(h => h.Owner)
             .WithMany()
             .HasForeignKey(h => h.OwnerId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<Hotel>()
+            .HasMany(h => h.Images)
+            .WithOne(i => i.Hotel)
+            .HasForeignKey(i => i.HotelId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // Seed Super Admin (password: Admin@123)
         modelBuilder.Entity<User>().HasData(
@@ -88,6 +99,13 @@ public class HotelDbContext : DbContext
             new Hotel { Id = 36, Name = "Aloft North Goa",           Location = "Goa",       PricePerNight = 5800,  AvailableRooms = 6  },
             new Hotel { Id = 37, Name = "Beach Nest Goa",            Location = "Goa",       PricePerNight = 2200,  AvailableRooms = 11 },
             new Hotel { Id = 38, Name = "W Goa",                     Location = "Goa",       PricePerNight = 9000,  AvailableRooms = 3  }
+        );
+
+        // Seed Hotel Images (Placeholder images)
+        modelBuilder.Entity<HotelImage>().HasData(
+            new HotelImage { Id = 1, HotelId = 1, ImageUrl = "https://res.cloudinary.com/dgf21p2dp/image/upload/v1713632225/samples/landscapes/architecture-signs.jpg", IsPrimary = true },
+            new HotelImage { Id = 2, HotelId = 2, ImageUrl = "https://res.cloudinary.com/dgf21p2dp/image/upload/v1713632225/samples/landscapes/beach-boat.jpg", IsPrimary = true },
+            new HotelImage { Id = 3, HotelId = 3, ImageUrl = "https://res.cloudinary.com/dgf21p2dp/image/upload/v1713632225/samples/landscapes/nature-mountains.jpg", IsPrimary = true }
         );
     }
 }
