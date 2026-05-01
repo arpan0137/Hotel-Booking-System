@@ -83,7 +83,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 1,
                             Amenities = "",
                             AvailableRooms = 5,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8734),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4108),
                             Description = "",
                             ImageUrl = "",
                             Location = "Surat",
@@ -98,7 +98,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 2,
                             Amenities = "",
                             AvailableRooms = 3,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8753),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4174),
                             Description = "",
                             ImageUrl = "",
                             Location = "Surat",
@@ -113,7 +113,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 3,
                             Amenities = "",
                             AvailableRooms = 10,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8756),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4183),
                             Description = "",
                             ImageUrl = "",
                             Location = "Surat",
@@ -128,7 +128,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 4,
                             Amenities = "",
                             AvailableRooms = 8,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8759),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4189),
                             Description = "",
                             ImageUrl = "",
                             Location = "Surat",
@@ -143,7 +143,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 5,
                             Amenities = "",
                             AvailableRooms = 6,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8763),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4420),
                             Description = "",
                             ImageUrl = "",
                             Location = "Surat",
@@ -158,7 +158,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 6,
                             Amenities = "",
                             AvailableRooms = 12,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8765),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4424),
                             Description = "",
                             ImageUrl = "",
                             Location = "Surat",
@@ -173,7 +173,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 7,
                             Amenities = "",
                             AvailableRooms = 2,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8768),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4426),
                             Description = "",
                             ImageUrl = "",
                             Location = "Mumbai",
@@ -188,7 +188,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 8,
                             Amenities = "",
                             AvailableRooms = 7,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8769),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4434),
                             Description = "",
                             ImageUrl = "",
                             Location = "Mumbai",
@@ -203,7 +203,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 9,
                             Amenities = "",
                             AvailableRooms = 15,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8771),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4435),
                             Description = "",
                             ImageUrl = "",
                             Location = "Mumbai",
@@ -218,7 +218,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 10,
                             Amenities = "",
                             AvailableRooms = 3,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8773),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4444),
                             Description = "",
                             ImageUrl = "",
                             Location = "Mumbai",
@@ -233,7 +233,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 11,
                             Amenities = "",
                             AvailableRooms = 4,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8774),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4447),
                             Description = "",
                             ImageUrl = "",
                             Location = "Mumbai",
@@ -248,7 +248,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 12,
                             Amenities = "",
                             AvailableRooms = 9,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8776),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4451),
                             Description = "",
                             ImageUrl = "",
                             Location = "Mumbai",
@@ -263,7 +263,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 13,
                             Amenities = "",
                             AvailableRooms = 4,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8778),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4453),
                             Description = "",
                             ImageUrl = "",
                             Location = "Delhi",
@@ -278,7 +278,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 14,
                             Amenities = "",
                             AvailableRooms = 6,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8780),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4457),
                             Description = "",
                             ImageUrl = "",
                             Location = "Delhi",
@@ -293,7 +293,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 15,
                             Amenities = "",
                             AvailableRooms = 2,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8782),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4459),
                             Description = "",
                             ImageUrl = "",
                             Location = "Delhi",
@@ -308,7 +308,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 16,
                             Amenities = "",
                             AvailableRooms = 5,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8783),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4464),
                             Description = "",
                             ImageUrl = "",
                             Location = "Delhi",
@@ -323,7 +323,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 17,
                             Amenities = "",
                             AvailableRooms = 11,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8786),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4466),
                             Description = "",
                             ImageUrl = "",
                             Location = "Delhi",
@@ -338,7 +338,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 18,
                             Amenities = "",
                             AvailableRooms = 14,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8788),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4471),
                             Description = "",
                             ImageUrl = "",
                             Location = "Delhi",
@@ -353,7 +353,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 19,
                             Amenities = "",
                             AvailableRooms = 8,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8791),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4473),
                             Description = "",
                             ImageUrl = "",
                             Location = "Bangalore",
@@ -368,7 +368,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 20,
                             Amenities = "",
                             AvailableRooms = 5,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8794),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4478),
                             Description = "",
                             ImageUrl = "",
                             Location = "Bangalore",
@@ -383,7 +383,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 21,
                             Amenities = "",
                             AvailableRooms = 2,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8796),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4479),
                             Description = "",
                             ImageUrl = "",
                             Location = "Bangalore",
@@ -398,7 +398,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 22,
                             Amenities = "",
                             AvailableRooms = 3,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8797),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4482),
                             Description = "",
                             ImageUrl = "",
                             Location = "Bangalore",
@@ -413,7 +413,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 23,
                             Amenities = "",
                             AvailableRooms = 10,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8799),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4486),
                             Description = "",
                             ImageUrl = "",
                             Location = "Bangalore",
@@ -428,7 +428,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 24,
                             Amenities = "",
                             AvailableRooms = 7,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8801),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4489),
                             Description = "",
                             ImageUrl = "",
                             Location = "Ahmedabad",
@@ -443,7 +443,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 25,
                             Amenities = "",
                             AvailableRooms = 4,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8802),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4492),
                             Description = "",
                             ImageUrl = "",
                             Location = "Ahmedabad",
@@ -458,7 +458,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 26,
                             Amenities = "",
                             AvailableRooms = 9,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8804),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4497),
                             Description = "",
                             ImageUrl = "",
                             Location = "Ahmedabad",
@@ -473,7 +473,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 27,
                             Amenities = "",
                             AvailableRooms = 6,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8806),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4499),
                             Description = "",
                             ImageUrl = "",
                             Location = "Ahmedabad",
@@ -488,7 +488,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 28,
                             Amenities = "",
                             AvailableRooms = 5,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8988),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4508),
                             Description = "",
                             ImageUrl = "",
                             Location = "Ahmedabad",
@@ -503,7 +503,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 29,
                             Amenities = "",
                             AvailableRooms = 11,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(8991),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4510),
                             Description = "",
                             ImageUrl = "",
                             Location = "Ahmedabad",
@@ -518,7 +518,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 30,
                             Amenities = "",
                             AvailableRooms = 8,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(9012),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4546),
                             Description = "",
                             ImageUrl = "",
                             Location = "Ahmedabad",
@@ -533,7 +533,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 31,
                             Amenities = "",
                             AvailableRooms = 1,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(9032),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4592),
                             Description = "",
                             ImageUrl = "",
                             Location = "Jaipur",
@@ -548,7 +548,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 32,
                             Amenities = "",
                             AvailableRooms = 13,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(9034),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4596),
                             Description = "",
                             ImageUrl = "",
                             Location = "Jaipur",
@@ -563,7 +563,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 33,
                             Amenities = "",
                             AvailableRooms = 5,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(9036),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4597),
                             Description = "",
                             ImageUrl = "",
                             Location = "Jaipur",
@@ -578,7 +578,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 34,
                             Amenities = "",
                             AvailableRooms = 8,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(9038),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4599),
                             Description = "",
                             ImageUrl = "",
                             Location = "Jaipur",
@@ -593,7 +593,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 35,
                             Amenities = "",
                             AvailableRooms = 2,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(9040),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4601),
                             Description = "",
                             ImageUrl = "",
                             Location = "Goa",
@@ -608,7 +608,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 36,
                             Amenities = "",
                             AvailableRooms = 6,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(9041),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4604),
                             Description = "",
                             ImageUrl = "",
                             Location = "Goa",
@@ -623,7 +623,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 37,
                             Amenities = "",
                             AvailableRooms = 11,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(9043),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4606),
                             Description = "",
                             ImageUrl = "",
                             Location = "Goa",
@@ -638,7 +638,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 38,
                             Amenities = "",
                             AvailableRooms = 3,
-                            CreatedAt = new DateTime(2026, 4, 20, 17, 30, 41, 446, DateTimeKind.Utc).AddTicks(9045),
+                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4609),
                             Description = "",
                             ImageUrl = "",
                             Location = "Goa",
@@ -705,6 +705,40 @@ namespace HotelBookingAPI.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HotelBookingAPI.Models.Review", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("HotelId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HotelId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Reviews");
+                });
+
             modelBuilder.Entity("HotelBookingAPI.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -746,7 +780,7 @@ namespace HotelBookingAPI.Migrations
                             Id = 1,
                             Email = "admin@hotelbooking.com",
                             Name = "Super Admin",
-                            PasswordHash = "$2a$11$gx7tZmCwpkRBKHvK9e1o8.DEoJDsjBOGC.kx5YXSHT6gMeUHXJdbS",
+                            PasswordHash = "$2a$11$Uwcbw3YcIca1kM9sx/zzreqs1XojFmCMfcd8c6M6gdEn7.ocxendK",
                             Role = "super_admin",
                             Status = "approved"
                         });
@@ -773,9 +807,30 @@ namespace HotelBookingAPI.Migrations
                     b.Navigation("Hotel");
                 });
 
+            modelBuilder.Entity("HotelBookingAPI.Models.Review", b =>
+                {
+                    b.HasOne("HotelBookingAPI.Models.Hotel", "Hotel")
+                        .WithMany("Reviews")
+                        .HasForeignKey("HotelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HotelBookingAPI.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Hotel");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("HotelBookingAPI.Models.Hotel", b =>
                 {
                     b.Navigation("Images");
+
+                    b.Navigation("Reviews");
                 });
 #pragma warning restore 612, 618
         }

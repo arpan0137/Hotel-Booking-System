@@ -10,6 +10,7 @@ public class HotelDbContext : DbContext
     public DbSet<Hotel> Hotels => Set<Hotel>();
     public DbSet<User> Users => Set<User>();
     public DbSet<HotelImage> HotelImages => Set<HotelImage>();
+    public DbSet<Review> Reviews => Set<Review>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -31,6 +32,18 @@ public class HotelDbContext : DbContext
             .HasMany(h => h.Images)
             .WithOne(i => i.Hotel)
             .HasForeignKey(i => i.HotelId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Review>()
+            .HasOne(r => r.Hotel)
+            .WithMany(h => h.Reviews)
+            .HasForeignKey(r => r.HotelId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Review>()
+            .HasOne(r => r.User)
+            .WithMany()
+            .HasForeignKey(r => r.UserId)
             .OnDelete(DeleteBehavior.Cascade);
 
         // Seed Super Admin (password: Admin@123)

@@ -36,11 +36,16 @@ function Navbar() {
   }
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-white shadow-sm border-b border-gray-100">
-      <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+    <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-white/20">
+      <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
 
-        <Link to="/" className="flex items-center gap-2 text-teal-600 font-bold text-xl no-underline">
-          🏨 <span>HotelBook</span>
+        <Link to="/" className="flex items-center gap-2 group no-underline">
+          <span className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white text-xl shadow-lg shadow-indigo-200 group-hover:scale-110 transition-transform">
+            🏨
+          </span>
+          <span className="text-gray-900 font-bold text-2xl tracking-tight">
+            Hotel<span className="text-indigo-600">Lux</span>
+          </span>
         </Link>
 
         {/* Desktop */}
@@ -49,10 +54,10 @@ function Navbar() {
             <Link
               key={link.label}
               to={link.to}
-              className={`text-sm font-medium no-underline transition-colors ${
+              className={`text-sm font-semibold no-underline transition-all hover:translate-y-[-1px] ${
                 location.pathname === link.to
-                  ? 'text-teal-600'
-                  : 'text-gray-600 hover:text-teal-600'
+                  ? 'text-indigo-600 bg-indigo-50/50 px-4 py-2 rounded-full'
+                  : 'text-gray-600 hover:text-indigo-600 px-4 py-2'
               }`}
             >
               {link.label}
@@ -62,12 +67,14 @@ function Navbar() {
           {user && (
             <div className="flex items-center gap-4 ml-2">
               <span className="text-sm text-gray-500">
-                Hi, <span className="font-medium text-gray-800">{user.name}</span>
-                <span className="ml-1 text-xs bg-teal-100 text-teal-700 px-2 py-0.5 rounded-full">{user.role.replace('_', ' ')}</span>
+                Hi, <span className="font-semibold text-gray-800">{user.name}</span>
+                <span className="ml-2 text-[10px] uppercase font-bold bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-md tracking-wider">
+                  {user.role.replace('_', ' ')}
+                </span>
               </span>
               <button
                 onClick={handleLogout}
-                className="text-sm font-medium text-red-500 hover:text-red-700 cursor-pointer bg-transparent border-none"
+                className="text-sm font-bold text-gray-400 hover:text-red-500 transition-colors cursor-pointer bg-transparent border-none"
               >
                 Logout
               </button>

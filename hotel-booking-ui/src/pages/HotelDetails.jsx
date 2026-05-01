@@ -8,6 +8,22 @@ function HotelDetails() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [activeImage, setActiveImage] = useState('')
+  const [reviews, setReviews] = useState([])
+  const [newRating, setNewRating] = useState(5)
+  const [newComment, setNewComment] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  const fetchReviews = async () => {
+    try {
+      const res = await fetch(`http://localhost:5136/api/reviews/hotel/${id}`)
+      if (res.ok) {
+        const data = await res.json()
+        setReviews(data)
+      }
+    } catch (err) {
+      console.error('Error fetching reviews:', err)
+    }
+  }
 
   useEffect(() => {
     const fetchHotel = async () => {
@@ -24,6 +40,7 @@ function HotelDetails() {
       }
     }
     fetchHotel()
+    fetchReviews()
   }, [id])
 
   const handleNext = () => {
@@ -40,22 +57,63 @@ function HotelDetails() {
     setActiveImage(hotel.images[prevIndex].imageUrl)
   }
 
+  const handleSubmitReview = async (e) => {
+    e.preventDefault()
+    const token = localStorage.getItem('token')
+    if (!token) {
+      alert('Please login to leave a review')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const res = await fetch('http://localhost:5136/api/reviews', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          hotelId: parseInt(id),
+          rating: newRating,
+          comment: newComment
+        })
+      })
+
+      if (res.ok) {
+        setNewComment('')
+        setNewRating(5)
+        fetchReviews()
+        // Refresh hotel details to get updated rating
+        const hotelRes = await fetch(`http://localhost:5136/api/hotels/${id}`)
+        const hotelData = await hotelRes.json()
+        setHotel(hotelData)
+      } else {
+        alert('Failed to submit review')
+      }
+    } catch (err) {
+      alert('Error submitting review')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   if (loading) {
     return (
-      <div className="text-center py-20">
-        <div className="inline-block w-8 h-8 border-4 border-teal-200 border-t-teal-600 rounded-full animate-spin"></div>
-        <p className="text-gray-500 mt-3 text-sm">Loading hotel details...</p>
+      <div className="text-center py-40">
+        <div className="inline-block w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
+        <p className="text-gray-500 mt-6 font-medium">Loading premium experience...</p>
       </div>
     )
   }
 
   if (error || !hotel) {
     return (
-      <div className="text-center py-20">
-        <p className="text-gray-500 mb-4">{error || 'Hotel not found.'}</p>
+      <div className="text-center py-40">
+        <p className="text-gray-500 mb-6 text-xl">{error || 'Hotel not found.'}</p>
         <button
           onClick={() => navigate('/')}
-          className="text-teal-600 underline cursor-pointer border-none bg-transparent"
+          className="bg-indigo-600 text-white px-8 py-3 rounded-2xl font-bold transition-all shadow-xl shadow-indigo-600/20 active:scale-95 cursor-pointer border-none"
         >
           Go back to search
         </button>
@@ -66,120 +124,218 @@ function HotelDetails() {
   const fallbackImage = `https://picsum.photos/seed/${hotel.id}/800/400`
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-12">
+    <div className="max-w-6xl mx-auto px-6 py-32">
       {/* Back */}
       <button
         onClick={() => navigate(-1)}
-        className="text-sm text-teal-600 hover:underline mb-6 cursor-pointer bg-transparent border-none p-0"
+        className="group flex items-center gap-2 text-sm font-bold text-gray-400 hover:text-indigo-400 mb-10 transition-colors cursor-pointer bg-transparent border-none p-0"
       >
-        ← Back to results
+        <span className="w-8 h-8 rounded-full border border-gray-100 flex items-center justify-center group-hover:border-indigo-400">←</span>
+        Back to Explore
       </button>
 
-      {/* Image Gallery */}
-      <div className="mb-8">
-        <div className="relative group aspect-video w-full rounded-3xl overflow-hidden shadow-lg border border-gray-100 bg-gray-50 mb-4">
-          <img
-            src={activeImage || fallbackImage}
-            alt={hotel.name}
-            className="w-full h-full object-cover transition-opacity duration-300"
-            onError={(e) => { e.target.src = fallbackImage }}
-          />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+        {/* Left Content */}
+        <div className="lg:col-span-8">
+          {/* Gallery */}
+          <div className="relative group aspect-[16/10] w-full rounded-[2.5rem] overflow-hidden shadow-2xl bg-white mb-6 border border-white/20">
+            <img
+              src={activeImage || fallbackImage}
+              alt={hotel.name}
+              className="w-full h-full object-cover transition-opacity duration-500"
+              onError={(e) => { e.target.src = fallbackImage }}
+            />
 
-          {/* Navigation Arrows */}
-          {hotel.images && hotel.images.length > 1 && (
-            <>
-              <button 
-                onClick={handlePrev}
-                className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white p-2 rounded-full shadow-md transition-all opacity-0 group-hover:opacity-100 cursor-pointer border-none"
-              >
-                <span className="text-gray-800 text-lg">❮</span>
-              </button>
-              <button 
-                onClick={handleNext}
-                className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white p-2 rounded-full shadow-md transition-all opacity-0 group-hover:opacity-100 cursor-pointer border-none"
-              >
-                <span className="text-gray-800 text-lg">❯</span>
-              </button>
-            </>
-          )}
-        </div>
-        
-        {hotel.images && hotel.images.length > 1 && (
-          <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
-            {hotel.images.map((img, idx) => (
-              <button
-                key={img.id || idx}
-                onClick={() => setActiveImage(img.imageUrl)}
-                className={`flex-shrink-0 w-20 h-20 rounded-xl overflow-hidden border-2 transition-all ${
-                  activeImage === img.imageUrl ? 'border-teal-600 ring-2 ring-teal-100' : 'border-transparent opacity-70 hover:opacity-100'
-                }`}
-              >
-                <img src={img.imageUrl} className="w-full h-full object-cover" />
-              </button>
-            ))}
+            {/* Navigation Arrows */}
+            {hotel.images && hotel.images.length > 1 && (
+              <>
+                <button 
+                   type="button"
+                  onClick={handlePrev}
+                  className="absolute left-6 top-1/2 -translate-y-1/2 w-12 h-12 glass hover:bg-white flex items-center justify-center rounded-2xl shadow-xl transition-all opacity-0 group-hover:opacity-100 cursor-pointer border-none"
+                >
+                  <span className="text-gray-900 font-bold">❮</span>
+                </button>
+                <button 
+                  type="button"
+                  onClick={handleNext}
+                  className="absolute right-6 top-1/2 -translate-y-1/2 w-12 h-12 glass hover:bg-white flex items-center justify-center rounded-2xl shadow-xl transition-all opacity-0 group-hover:opacity-100 cursor-pointer border-none"
+                >
+                  <span className="text-gray-900 font-bold">❯</span>
+                </button>
+              </>
+            )}
           </div>
-        )}
-      </div>
-
-      {/* Main Card */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-        {/* Header */}
-        <div className="flex items-start justify-between mb-2">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">{hotel.name}</h1>
-            <p className="text-gray-500 mt-1">
-              {'⭐'.repeat(hotel.starCategory)} {hotel.starCategory}-Star Hotel
-            </p>
-          </div>
-          <div className="text-right">
-            <span className="text-yellow-500 font-semibold text-lg">
-              ⭐ {hotel.rating.toFixed(1)}
-            </span>
-            <p className="text-xs text-gray-400">{hotel.reviewCount} reviews</p>
-          </div>
-        </div>
-
-        <p className="text-gray-500 mb-4">📍 {hotel.location}</p>
-
-        {/* Description */}
-        {hotel.description && (
-          <p className="text-gray-600 text-sm leading-relaxed mb-6">{hotel.description}</p>
-        )}
-
-        {/* Amenities */}
-        {hotel.amenities && hotel.amenities.length > 0 && (
-          <div className="mb-6">
-            <h3 className="font-semibold text-gray-800 mb-3">Amenities</h3>
-            <div className="flex flex-wrap gap-2">
-              {hotel.amenities.map((a) => (
-                <span key={a} className="text-xs bg-teal-50 text-teal-700 px-3 py-1 rounded-full border border-teal-100">
-                  {a}
-                </span>
+          
+          {hotel.images && hotel.images.length > 0 && (
+            <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide mb-12">
+              {hotel.images.map((img, idx) => (
+                <button
+                  key={img.id || idx}
+                  onClick={() => setActiveImage(img.imageUrl)}
+                  className={`flex-shrink-0 w-24 h-24 rounded-2xl overflow-hidden border-2 transition-all duration-300 ${
+                    activeImage === img.imageUrl ? 'border-indigo-600 scale-95 shadow-lg' : 'border-transparent opacity-60 hover:opacity-100'
+                  }`}
+                >
+                  <img src={img.imageUrl} className="w-full h-full object-cover" />
+                </button>
               ))}
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Price & Availability */}
-        <div className="flex items-center justify-between py-4 border-t border-gray-100">
-          <div>
-            <span className="text-2xl font-bold text-teal-600">₹{hotel.pricePerNight.toLocaleString()}</span>
-            <span className="text-gray-400 text-sm"> / night</span>
+          {/* Description & Amenities */}
+          <div className="space-y-12 mb-16">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">About this property</h2>
+              <p className="text-gray-600 text-lg leading-relaxed font-light">
+                {hotel.description || 'Experience ultimate luxury and comfort at this premium destination. Perfect for both leisure and business travelers seeking exceptional service and world-class amenities.'}
+              </p>
+            </div>
+
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-6">Offered Amenities</h2>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                {hotel.amenities?.map((a) => (
+                  <div key={a} className="flex items-center gap-3 px-6 py-4 bg-white border border-gray-100 rounded-2xl shadow-sm">
+                    <span className="text-indigo-600">✦</span>
+                    <span className="text-sm font-semibold text-gray-700">{a}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
-          <span className={`text-sm font-semibold px-3 py-1 rounded-full ${
-            hotel.availableRooms > 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'
-          }`}>
-            {hotel.availableRooms > 0 ? `${hotel.availableRooms} rooms available` : 'Sold Out'}
-          </span>
+
+          {/* Reviews Section */}
+          <div className="pt-12 border-t border-gray-100">
+            <div className="flex items-center justify-between mb-10">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900">Guest Reviews</h2>
+                <p className="text-gray-500 text-sm">{hotel.reviewCount} reviews so far</p>
+              </div>
+              <div className="flex items-center gap-3 bg-indigo-50 px-6 py-3 rounded-2xl">
+                <span className="text-2xl font-bold text-indigo-600">{hotel.rating.toFixed(1)}</span>
+                <span className="text-indigo-400">★</span>
+              </div>
+            </div>
+
+            {/* Post Review Form */}
+            <form onSubmit={handleSubmitReview} className="glass rounded-3xl p-8 mb-12 border border-white/40 shadow-xl">
+              <h3 className="text-lg font-bold text-gray-800 mb-6">Leave a Review</h3>
+              <div className="flex items-center gap-2 mb-6">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setNewRating(star)}
+                    className={`text-2xl cursor-pointer transition-transform hover:scale-110 ${
+                      star <= newRating ? 'text-yellow-400' : 'text-gray-200'
+                    }`}
+                  >
+                    ★
+                  </button>
+                ))}
+              </div>
+              <textarea
+                value={newComment}
+                onChange={(e) => setNewComment(e.target.value)}
+                placeholder="Share your experience..."
+                required
+                className="w-full p-6 bg-white/50 border border-gray-100 rounded-2xl focus:ring-2 focus:ring-indigo-500/20 outline-none h-32 mb-6 text-sm"
+              ></textarea>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-10 py-4 rounded-xl transition-all shadow-lg shadow-indigo-600/20 disabled:bg-gray-300"
+              >
+                {submitting ? 'Submitting...' : 'Post Review'}
+              </button>
+            </form>
+
+            {/* Reviews List */}
+            <div className="space-y-6">
+              {reviews.length === 0 ? (
+                <p className="text-gray-400 italic text-center py-10">No reviews yet. Be the first to share your thoughts!</p>
+              ) : (
+                reviews.map((review) => (
+                  <div key={review.id} className="bg-white p-8 rounded-3xl border border-gray-50 shadow-sm">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-xs">
+                          {review.userName.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-gray-800">{review.userName}</p>
+                          <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">
+                            {new Date(review.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex text-yellow-400 text-xs">
+                        {[...Array(review.rating)].map((_, i) => <span key={i}>★</span>)}
+                      </div>
+                    </div>
+                    <p className="text-gray-600 text-sm leading-relaxed">{review.comment}</p>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </div>
 
-        {/* CTA */}
-        <button
-          disabled={hotel.availableRooms === 0}
-          className="w-full mt-4 bg-teal-600 hover:bg-teal-700 disabled:bg-gray-300 text-white font-semibold py-3 rounded-xl transition-colors cursor-pointer border-none"
-        >
-          {hotel.availableRooms > 0 ? 'Book Now' : 'Sold Out'}
-        </button>
+        {/* Right Sidebar: Booking Card */}
+        <div className="lg:col-span-4">
+          <div className="glass rounded-[2.5rem] border border-white/40 shadow-2xl p-8 sticky top-32">
+            <div className="flex justify-between items-start mb-6">
+              <span className="px-3 py-1 bg-indigo-100 text-indigo-700 text-[10px] font-bold uppercase tracking-widest rounded-lg">
+                Verified Property
+              </span>
+              <div className="flex items-center gap-1 bg-yellow-50 px-3 py-1 rounded-lg">
+                <span className="text-yellow-500">⭐</span>
+                <span className="text-gray-900 font-bold text-sm">{hotel.rating.toFixed(1)}</span>
+              </div>
+            </div>
+
+            <h1 className="text-3xl font-bold text-gray-900 mb-2 leading-tight">{hotel.name}</h1>
+            <p className="text-gray-500 text-sm mb-10 flex items-center gap-1 font-medium">
+              <span className="text-indigo-400">📍</span> {hotel.location}
+            </p>
+
+            <div className="pt-8 border-t border-white/20">
+              <div className="flex items-end justify-between mb-8">
+                <div>
+                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">Starting from</p>
+                  <span className="text-4xl font-bold text-gray-900">₹{hotel.pricePerNight.toLocaleString()}</span>
+                  <span className="text-gray-400 text-sm font-medium"> / night</span>
+                </div>
+              </div>
+
+              <div className="space-y-4 mb-8">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-500">Status</span>
+                  <span className={`font-bold ${hotel.availableRooms > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    {hotel.availableRooms > 0 ? 'Available' : 'Sold Out'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-500">Room Category</span>
+                  <span className="text-gray-800 font-bold">Luxury Suite</span>
+                </div>
+              </div>
+
+              <button
+                disabled={hotel.availableRooms === 0}
+                onClick={() => alert('Booking functionality coming in Batch 5!')}
+                className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-300 text-white font-bold py-5 rounded-2xl transition-all shadow-xl shadow-indigo-600/20 active:scale-95 cursor-pointer border-none text-lg"
+              >
+                {hotel.availableRooms > 0 ? 'Secure Booking' : 'Sold Out'}
+              </button>
+              
+              <p className="text-center text-[10px] text-gray-400 mt-4 uppercase tracking-widest font-bold">
+                No payment needed yet
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   )

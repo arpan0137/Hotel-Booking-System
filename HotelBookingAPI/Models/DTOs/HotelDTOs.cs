@@ -54,3 +54,24 @@ public class HotelResponseDTO
     public int ReviewCount { get; set; }
     public int? OwnerId { get; set; }
 }
+
+public class HotelSearchDTO
+{
+    public string? Location { get; set; }
+    public decimal? MinPrice { get; set; }
+    public decimal? MaxPrice { get; set; }
+    public double? MinRating { get; set; }
+    public string? Amenities { get; set; } // Comma separated
+    public string? SortBy { get; set; } // price_asc, price_desc, rating_desc
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 10;
+}
+
+public class PagedResponseDTO<T>
+{
+    public List<T> Items { get; set; } = new();
+    public int TotalCount { get; set; }
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+    public int TotalPages => (int)Math.Ceiling((double)TotalCount / (PageSize > 0 ? PageSize : 10));
+}

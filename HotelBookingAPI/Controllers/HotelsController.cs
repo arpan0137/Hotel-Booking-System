@@ -57,19 +57,67 @@ public class HotelsController : ControllerBase
         };
     }
 
-    // GET /api/hotels/search?location=Ahmedabad
+    // GET /api/hotels/search?location=Ahmedabad&minPrice=1000&maxPrice=5000&minRating=4&amenities=Wifi,Pool&sortBy=price_asc&page=1&pageSize=10
     [HttpGet("search")]
-    public async Task<IActionResult> Search([FromQuery] string location)
+    public async Task<IActionResult> Search([FromQuery] HotelSearchDTO search)
     {
         var query = _context.Hotels.Include(h => h.Images).AsQueryable();
 
-        if (!string.IsNullOrWhiteSpace(location))
+        // 1. Filtering
+        if (!string.IsNullOrWhiteSpace(search.Location))
         {
-            query = query.Where(h => h.Location.ToLower().Contains(location.ToLower()));
+            query = query.Where(h => h.Location.ToLower().Contains(search.Location.ToLower()));
         }
 
-        var hotels = await query.ToListAsync();
-        return Ok(hotels.Select(MapToResponseDTO));
+        if (search.MinPrice.HasValue)
+        {
+            query = query.Where(h => h.PricePerNight >= search.MinPrice.Value);
+        }
+
+        if (search.MaxPrice.HasValue)
+        {
+            query = query.Where(h => h.PricePerNight <= search.MaxPrice.Value);
+        }
+
+        if (search.MinRating.HasValue)
+        {
+            query = query.Where(h => h.Rating >= search.MinRating.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search.Amenities))
+        {
+            var amenityList = search.Amenities.Split(',').Select(a => a.Trim().ToLower()).ToList();
+            foreach (var amenity in amenityList)
+            {
+                query = query.Where(h => h.Amenities.ToLower().Contains(amenity));
+            }
+        }
+
+        // 2. Sorting
+        query = search.SortBy switch
+        {
+            "price_asc" => query.OrderBy(h => h.PricePerNight),
+            "price_desc" => query.OrderByDescending(h => h.PricePerNight),
+            "rating_desc" => query.OrderByDescending(h => h.Rating),
+            _ => query.OrderByDescending(h => h.Id) // Default sort
+        };
+
+        // 3. Pagination
+        var totalCount = await query.CountAsync();
+        var hotels = await query
+            .Skip((search.Page - 1) * search.PageSize)
+            .Take(search.PageSize)
+            .ToListAsync();
+
+        var response = new PagedResponseDTO<HotelResponseDTO>
+        {
+            Items = hotels.Select(MapToResponseDTO).ToList(),
+            TotalCount = totalCount,
+            Page = search.Page,
+            PageSize = search.PageSize
+        };
+
+        return Ok(response);
     }
 
     // GET /api/hotels/{id}
