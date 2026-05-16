@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 
 function HotelDetails() {
   const { id } = useParams()
@@ -14,23 +16,27 @@ function HotelDetails() {
   const [submitting, setSubmitting] = useState(false)
 
   // Booking state
-  const [checkIn, setCheckIn] = useState('')
-  const [checkOut, setCheckOut] = useState('')
+  const [startDate, setStartDate] = useState(null)
+  const [endDate, setEndDate] = useState(null)
   const [rooms, setRooms] = useState(1)
   const [bookingLoading, setBookingLoading] = useState(false)
   const [bookingMessage, setBookingMessage] = useState('')
 
+  const onChange = (dates) => {
+    const [start, end] = dates;
+    setStartDate(start);
+    setEndDate(end);
+  };
+
   const calculateTotal = () => {
-    if (!checkIn || !checkOut || !hotel) return 0;
-    const start = new Date(checkIn);
-    const end = new Date(checkOut);
-    const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+    if (!startDate || !endDate || !hotel || !rooms) return 0;
+    const days = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
     if (days <= 0) return 0;
-    return days * hotel.pricePerNight * rooms;
+    return days * hotel.pricePerNight * parseInt(rooms);
   }
 
   const handleBooking = async () => {
-    if (!checkIn || !checkOut) {
+    if (!startDate || !endDate) {
       setBookingMessage('Please select check-in and check-out dates.');
       return;
     }
@@ -52,8 +58,8 @@ function HotelDetails() {
         },
         body: JSON.stringify({
           hotelId: id,
-          checkInDate: checkIn,
-          checkOutDate: checkOut,
+          checkInDate: startDate.toISOString().split('T')[0],
+          checkOutDate: endDate.toISOString().split('T')[0],
           numberOfRooms: rooms
         })
       });
@@ -344,7 +350,7 @@ function HotelDetails() {
 
         {/* Right Sidebar: Booking Card */}
         <div className="lg:col-span-4">
-          <div className="glass rounded-[2.5rem] border border-white/40 shadow-2xl p-8 sticky top-32">
+          <div className="glass rounded-[2.5rem] border border-white/40 shadow-2xl p-8">
             <div className="flex justify-between items-start mb-6">
               <span className="px-3 py-1 bg-indigo-100 text-indigo-700 text-[10px] font-bold uppercase tracking-widest rounded-lg">
                 Verified Property
@@ -371,35 +377,51 @@ function HotelDetails() {
 
               <div className="space-y-4 mb-8">
                 <div className="flex flex-col gap-2">
-                  <label className="text-xs font-bold text-gray-500 uppercase tracking-widest">Check-In</label>
-                  <input 
-                    type="date" 
-                    value={checkIn}
-                    min={new Date().toISOString().split('T')[0]}
-                    onChange={(e) => setCheckIn(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all text-sm font-medium"
-                  />
-                </div>
-                
-                <div className="flex flex-col gap-2">
-                  <label className="text-xs font-bold text-gray-500 uppercase tracking-widest">Check-Out</label>
-                  <input 
-                    type="date" 
-                    value={checkOut}
-                    min={checkIn || new Date().toISOString().split('T')[0]}
-                    onChange={(e) => setCheckOut(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all text-sm font-medium"
-                  />
+                  <label className="text-xs font-bold text-gray-500 uppercase tracking-widest cursor-pointer">Stay Dates (Range)</label>
+                  <div className="relative group">
+                    <DatePicker
+                      selected={startDate}
+                      onChange={onChange}
+                      startDate={startDate}
+                      endDate={endDate}
+                      selectsRange
+                      minDate={new Date()}
+                      placeholderText="Select Check-in and Check-out"
+                      className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all text-sm font-medium cursor-pointer"
+                      dateFormat="MMM dd, yyyy"
+                      onKeyDown={(e) => e.preventDefault()}
+                      wrapperClassName="w-full"
+                      popperPlacement="bottom"
+                      monthsShown={1}
+                      popperModifiers={[
+                        {
+                          name: "offset",
+                          options: {
+                            offset: [0, 40],
+                          },
+                        },
+                      ]}
+                    />
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-indigo-400 pointer-events-none">📅</span>
+                  </div>
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  <label className="text-xs font-bold text-gray-500 uppercase tracking-widest">Rooms</label>
+                  <label htmlFor="rooms" className="text-xs font-bold text-gray-500 uppercase tracking-widest cursor-pointer">Rooms</label>
                   <input 
+                    id="rooms"
                     type="number" 
                     min="1"
                     max={hotel.availableRooms}
                     value={rooms}
-                    onChange={(e) => setRooms(parseInt(e.target.value) || 1)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === '') setRooms('');
+                      else setRooms(parseInt(val));
+                    }}
+                    onBlur={() => {
+                      if (!rooms || rooms < 1) setRooms(1);
+                    }}
                     className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all text-sm font-medium"
                   />
                 </div>

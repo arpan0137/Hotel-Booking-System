@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import HotelCard from '../components/HotelCard'
 import CustomSelect from '../components/CustomSelect'
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 
 function Home() {
   const [location, setLocation] = useState('')
@@ -10,8 +12,8 @@ function Home() {
   const [searched, setSearched] = useState(false)
 
   // Date state
-  const [checkIn, setCheckIn] = useState('')
-  const [checkOut, setCheckOut] = useState('')
+  const [startDate, setStartDate] = useState(null)
+  const [endDate, setEndDate] = useState(null)
 
   // Filters state
   const [priceFilter, setPriceFilter] = useState('all')
@@ -147,6 +149,8 @@ function Home() {
 
   const clearSearch = () => {
     setLocation('')
+    setStartDate(null)
+    setEndDate(null)
     setHotels([])
     setSearched(false)
     setError('')
@@ -156,7 +160,7 @@ function Home() {
   return (
     <>
       {/* Hero Section */}
-      <section className="relative pt-32 pb-20 px-6 overflow-hidden">
+      <section className="relative pt-32 pb-20 px-6 z-20">
         <div className="max-w-6xl mx-auto text-center relative z-10">
           <span className="inline-block px-4 py-1.5 rounded-full bg-indigo-500/10 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-6 border border-indigo-500/20">
             Premium Stays & Experiences
@@ -168,7 +172,7 @@ function Home() {
             Experience luxury like never before with our curated collection of premium hotels across India.
           </p>
 
-          <div className="glass-dark rounded-[2.5rem] p-3 flex flex-col md:flex-row gap-3 shadow-2xl max-w-5xl mx-auto border border-white/10 items-stretch">
+          <div className="glass-dark rounded-[2.5rem] p-3 flex flex-col md:flex-row gap-3 shadow-2xl max-w-5xl mx-auto border border-white/10 items-stretch relative z-[100]">
             {/* Location Box */}
             <label className="flex-[1.5] flex flex-col items-start px-6 py-2 bg-white/5 rounded-3xl border border-white/10 focus-within:border-indigo-500/50 transition-all group cursor-text">
               <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-1 group-focus-within:text-indigo-300">Location</span>
@@ -185,39 +189,38 @@ function Home() {
               </div>
             </label>
 
-            {/* Check-in Box */}
-            <label className="flex-1 flex flex-col items-start px-6 py-2 bg-white/5 rounded-3xl border border-white/10 focus-within:border-indigo-500/50 transition-all group cursor-pointer relative date-input-container">
-              <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-1 group-focus-within:text-indigo-300">Check-in</span>
-              <div className="flex items-center w-full justify-between h-8">
-                <input
-                  type="date"
-                  value={checkIn}
-                  onChange={(e) => setCheckIn(e.target.value)}
-                  className="absolute inset-0 opacity-0 cursor-pointer z-20"
-                  style={{ colorScheme: 'dark' }}
+            {/* Dates Box */}
+            <label className="flex-[1.5] flex flex-col items-start px-6 py-2 bg-white/5 rounded-3xl border border-white/10 focus-within:border-indigo-500/50 transition-all group cursor-pointer relative">
+              <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-1 group-focus-within:text-indigo-300">Stay Dates</span>
+              <div className="flex items-center w-full justify-between h-8 relative">
+                <DatePicker
+                  selected={startDate}
+                  onChange={(dates) => {
+                    const [start, end] = dates;
+                    setStartDate(start);
+                    setEndDate(end);
+                  }}
+                  startDate={startDate}
+                  endDate={endDate}
+                  selectsRange
+                  minDate={new Date()}
+                  placeholderText="Select Check-in and Check-out"
+                  className="bg-transparent text-white text-sm outline-none placeholder:text-gray-500 font-medium w-full cursor-pointer"
+                  dateFormat="MMM dd, yyyy"
+                  onKeyDown={(e) => e.preventDefault()}
+                  wrapperClassName="w-full"
+                  popperPlacement="bottom"
+                  monthsShown={1}
+                  popperModifiers={[
+                    {
+                      name: "offset",
+                      options: {
+                        offset: [0, 40],
+                      },
+                    },
+                  ]}
                 />
-                <span className="text-white text-sm font-medium">
-                  {checkIn || <span className="text-gray-500 italic">Select Date</span>}
-                </span>
-                <span className="text-indigo-400 group-hover:scale-110 transition-transform">📅</span>
-              </div>
-            </label>
-
-            {/* Check-out Box */}
-            <label className="flex-1 flex flex-col items-start px-6 py-2 bg-white/5 rounded-3xl border border-white/10 focus-within:border-indigo-500/50 transition-all group cursor-pointer relative date-input-container">
-              <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-1 group-focus-within:text-indigo-300">Check-out</span>
-              <div className="flex items-center w-full justify-between h-8">
-                <input
-                  type="date"
-                  value={checkOut}
-                  onChange={(e) => setCheckOut(e.target.value)}
-                  className="absolute inset-0 opacity-0 cursor-pointer z-20"
-                  style={{ colorScheme: 'dark' }}
-                />
-                <span className="text-white text-sm font-medium">
-                  {checkOut || <span className="text-gray-500 italic">Select Date</span>}
-                </span>
-                <span className="text-indigo-400 group-hover:scale-110 transition-transform">📅</span>
+                <span className="text-indigo-400 group-hover:scale-110 transition-transform pointer-events-none">📅</span>
               </div>
             </label>
 
