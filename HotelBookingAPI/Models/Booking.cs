@@ -1,0 +1,22 @@
+namespace HotelBookingAPI.Models;
+
+public class Booking
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    
+    public Guid HotelId { get; set; }
+    public Hotel? Hotel { get; set; }
+
+    public Guid UserId { get; set; }
+    public User? User { get; set; }
+
+    public DateTime CheckInDate { get; set; }
+    public DateTime CheckOutDate { get; set; }
+    
+    public int NumberOfRooms { get; set; } = 1;
+    public decimal TotalPrice { get; set; }
+    
+    public string Status { get; set; } = "Pending"; // Pending, Confirmed, Cancelled, Completed
+    
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}

@@ -22,13 +22,51 @@ namespace HotelBookingAPI.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("HotelBookingAPI.Models.Hotel", b =>
+            modelBuilder.Entity("HotelBookingAPI.Models.Booking", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CheckInDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CheckOutDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("HotelId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("NumberOfRooms")
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("TotalPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HotelId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Bookings");
+                });
+
+            modelBuilder.Entity("HotelBookingAPI.Models.Hotel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Amenities")
                         .IsRequired()
@@ -56,8 +94,8 @@ namespace HotelBookingAPI.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int?>("OwnerId")
-                        .HasColumnType("int");
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("PricePerNight")
                         .HasColumnType("decimal(18,2)");
@@ -76,590 +114,16 @@ namespace HotelBookingAPI.Migrations
                     b.HasIndex("OwnerId");
 
                     b.ToTable("Hotels");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Amenities = "",
-                            AvailableRooms = 5,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4108),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Surat",
-                            Name = "Hotel Royal",
-                            PricePerNight = 2500m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Amenities = "",
-                            AvailableRooms = 3,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4174),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Surat",
-                            Name = "The Grand Palace",
-                            PricePerNight = 4500m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Amenities = "",
-                            AvailableRooms = 10,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4183),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Surat",
-                            Name = "Comfort Inn",
-                            PricePerNight = 999m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Amenities = "",
-                            AvailableRooms = 8,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4189),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Surat",
-                            Name = "Lords Inn Surat",
-                            PricePerNight = 1800m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 5,
-                            Amenities = "",
-                            AvailableRooms = 6,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4420),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Surat",
-                            Name = "The Emerald Hotel",
-                            PricePerNight = 3200m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 6,
-                            Amenities = "",
-                            AvailableRooms = 12,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4424),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Surat",
-                            Name = "Lemon Tree Surat",
-                            PricePerNight = 2200m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 7,
-                            Amenities = "",
-                            AvailableRooms = 2,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4426),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Mumbai",
-                            Name = "Hotel Taj Residency",
-                            PricePerNight = 8000m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 8,
-                            Amenities = "",
-                            AvailableRooms = 7,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4434),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Mumbai",
-                            Name = "Sea View Resort",
-                            PricePerNight = 5500m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 9,
-                            Amenities = "",
-                            AvailableRooms = 15,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4435),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Mumbai",
-                            Name = "Budget Stay Mumbai",
-                            PricePerNight = 1200m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 10,
-                            Amenities = "",
-                            AvailableRooms = 3,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4444),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Mumbai",
-                            Name = "The Oberoi Mumbai",
-                            PricePerNight = 12000m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 11,
-                            Amenities = "",
-                            AvailableRooms = 4,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4447),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Mumbai",
-                            Name = "Trident Nariman Point",
-                            PricePerNight = 9500m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 12,
-                            Amenities = "",
-                            AvailableRooms = 9,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4451),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Mumbai",
-                            Name = "Ibis Mumbai Airport",
-                            PricePerNight = 3800m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 13,
-                            Amenities = "",
-                            AvailableRooms = 4,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4453),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Delhi",
-                            Name = "Heritage Hotel",
-                            PricePerNight = 3500m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 14,
-                            Amenities = "",
-                            AvailableRooms = 6,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4457),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Delhi",
-                            Name = "Capitol Hotel",
-                            PricePerNight = 6000m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 15,
-                            Amenities = "",
-                            AvailableRooms = 2,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4459),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Delhi",
-                            Name = "The Imperial Delhi",
-                            PricePerNight = 10000m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 16,
-                            Amenities = "",
-                            AvailableRooms = 5,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4464),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Delhi",
-                            Name = "Lalit New Delhi",
-                            PricePerNight = 7500m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 17,
-                            Amenities = "",
-                            AvailableRooms = 11,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4466),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Delhi",
-                            Name = "Bloom Hotel Delhi",
-                            PricePerNight = 2100m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 18,
-                            Amenities = "",
-                            AvailableRooms = 14,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4471),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Delhi",
-                            Name = "Hotel City Star Delhi",
-                            PricePerNight = 1500m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 19,
-                            Amenities = "",
-                            AvailableRooms = 8,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4473),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Bangalore",
-                            Name = "Green Valley Inn",
-                            PricePerNight = 2800m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 20,
-                            Amenities = "",
-                            AvailableRooms = 5,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4478),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Bangalore",
-                            Name = "Tech Park Suites",
-                            PricePerNight = 3200m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 21,
-                            Amenities = "",
-                            AvailableRooms = 2,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4479),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Bangalore",
-                            Name = "The Leela Palace Bangalore",
-                            PricePerNight = 11000m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 22,
-                            Amenities = "",
-                            AvailableRooms = 3,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4482),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Bangalore",
-                            Name = "Taj MG Road Bangalore",
-                            PricePerNight = 8500m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 23,
-                            Amenities = "",
-                            AvailableRooms = 10,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4486),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Bangalore",
-                            Name = "Ibis Bengaluru City",
-                            PricePerNight = 2400m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 24,
-                            Amenities = "",
-                            AvailableRooms = 7,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4489),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Ahmedabad",
-                            Name = "Novotel Ahmedabad",
-                            PricePerNight = 4200m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 25,
-                            Amenities = "",
-                            AvailableRooms = 4,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4492),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Ahmedabad",
-                            Name = "Hyatt Regency Ahmedabad",
-                            PricePerNight = 6500m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 26,
-                            Amenities = "",
-                            AvailableRooms = 9,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4497),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Ahmedabad",
-                            Name = "Hotel Cama Ahmedabad",
-                            PricePerNight = 2000m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 27,
-                            Amenities = "",
-                            AvailableRooms = 6,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4499),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Ahmedabad",
-                            Name = "Fortune Landmark",
-                            PricePerNight = 3100m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 28,
-                            Amenities = "",
-                            AvailableRooms = 5,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4508),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Ahmedabad",
-                            Name = "Courtyard Ahmedabad",
-                            PricePerNight = 5200m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 29,
-                            Amenities = "",
-                            AvailableRooms = 11,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4510),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Ahmedabad",
-                            Name = "Fern Ahmedabad",
-                            PricePerNight = 1900m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 30,
-                            Amenities = "",
-                            AvailableRooms = 8,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4546),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Ahmedabad",
-                            Name = "Hotel Regenta Inn",
-                            PricePerNight = 2700m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 31,
-                            Amenities = "",
-                            AvailableRooms = 1,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4592),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Jaipur",
-                            Name = "Rambagh Palace",
-                            PricePerNight = 15000m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 32,
-                            Amenities = "",
-                            AvailableRooms = 13,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4596),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Jaipur",
-                            Name = "Hotel Pearl Palace",
-                            PricePerNight = 1800m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 33,
-                            Amenities = "",
-                            AvailableRooms = 5,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4597),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Jaipur",
-                            Name = "Trident Jaipur",
-                            PricePerNight = 7000m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 34,
-                            Amenities = "",
-                            AvailableRooms = 8,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4599),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Jaipur",
-                            Name = "Lemon Tree Jaipur",
-                            PricePerNight = 2600m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 35,
-                            Amenities = "",
-                            AvailableRooms = 2,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4601),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Goa",
-                            Name = "Taj Fort Aguada Goa",
-                            PricePerNight = 13000m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 36,
-                            Amenities = "",
-                            AvailableRooms = 6,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4604),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Goa",
-                            Name = "Aloft North Goa",
-                            PricePerNight = 5800m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 37,
-                            Amenities = "",
-                            AvailableRooms = 11,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4606),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Goa",
-                            Name = "Beach Nest Goa",
-                            PricePerNight = 2200m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        },
-                        new
-                        {
-                            Id = 38,
-                            Amenities = "",
-                            AvailableRooms = 3,
-                            CreatedAt = new DateTime(2026, 4, 25, 14, 30, 46, 143, DateTimeKind.Utc).AddTicks(4609),
-                            Description = "",
-                            ImageUrl = "",
-                            Location = "Goa",
-                            Name = "W Goa",
-                            PricePerNight = 9000m,
-                            Rating = 4.0,
-                            ReviewCount = 0,
-                            StarCategory = 3
-                        });
                 });
 
             modelBuilder.Entity("HotelBookingAPI.Models.HotelImage", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("uniqueidentifier");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("HotelId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("HotelId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ImageUrl")
                         .IsRequired()
@@ -677,41 +141,13 @@ namespace HotelBookingAPI.Migrations
                     b.HasIndex("HotelId");
 
                     b.ToTable("HotelImages");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            HotelId = 1,
-                            ImageUrl = "https://res.cloudinary.com/dgf21p2dp/image/upload/v1713632225/samples/landscapes/architecture-signs.jpg",
-                            IsPrimary = true,
-                            PublicId = ""
-                        },
-                        new
-                        {
-                            Id = 2,
-                            HotelId = 2,
-                            ImageUrl = "https://res.cloudinary.com/dgf21p2dp/image/upload/v1713632225/samples/landscapes/beach-boat.jpg",
-                            IsPrimary = true,
-                            PublicId = ""
-                        },
-                        new
-                        {
-                            Id = 3,
-                            HotelId = 3,
-                            ImageUrl = "https://res.cloudinary.com/dgf21p2dp/image/upload/v1713632225/samples/landscapes/nature-mountains.jpg",
-                            IsPrimary = true,
-                            PublicId = ""
-                        });
                 });
 
             modelBuilder.Entity("HotelBookingAPI.Models.Review", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Comment")
                         .IsRequired()
@@ -721,14 +157,14 @@ namespace HotelBookingAPI.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("HotelId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("HotelId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("Rating")
                         .HasColumnType("int");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
@@ -741,11 +177,9 @@ namespace HotelBookingAPI.Migrations
 
             modelBuilder.Entity("HotelBookingAPI.Models.User", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -777,13 +211,32 @@ namespace HotelBookingAPI.Migrations
                     b.HasData(
                         new
                         {
-                            Id = 1,
+                            Id = new Guid("70c2cb13-0e31-45c0-b1f4-166af8c13dd6"),
                             Email = "admin@hotelbooking.com",
                             Name = "Super Admin",
-                            PasswordHash = "$2a$11$Uwcbw3YcIca1kM9sx/zzreqs1XojFmCMfcd8c6M6gdEn7.ocxendK",
+                            PasswordHash = "$2a$11$ZuhSgQXwu.3ea2eB1wTa/OR4sHerzdbQAQr2mftgxqd3qg0WLI3qe",
                             Role = "super_admin",
                             Status = "approved"
                         });
+                });
+
+            modelBuilder.Entity("HotelBookingAPI.Models.Booking", b =>
+                {
+                    b.HasOne("HotelBookingAPI.Models.Hotel", "Hotel")
+                        .WithMany("Bookings")
+                        .HasForeignKey("HotelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HotelBookingAPI.Models.User", "User")
+                        .WithMany("Bookings")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Hotel");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("HotelBookingAPI.Models.Hotel", b =>
@@ -828,9 +281,16 @@ namespace HotelBookingAPI.Migrations
 
             modelBuilder.Entity("HotelBookingAPI.Models.Hotel", b =>
                 {
+                    b.Navigation("Bookings");
+
                     b.Navigation("Images");
 
                     b.Navigation("Reviews");
+                });
+
+            modelBuilder.Entity("HotelBookingAPI.Models.User", b =>
+                {
+                    b.Navigation("Bookings");
                 });
 #pragma warning restore 612, 618
         }

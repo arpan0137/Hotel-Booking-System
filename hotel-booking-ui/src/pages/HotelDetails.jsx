@@ -13,6 +13,66 @@ function HotelDetails() {
   const [newComment, setNewComment] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
+  // Booking state
+  const [checkIn, setCheckIn] = useState('')
+  const [checkOut, setCheckOut] = useState('')
+  const [rooms, setRooms] = useState(1)
+  const [bookingLoading, setBookingLoading] = useState(false)
+  const [bookingMessage, setBookingMessage] = useState('')
+
+  const calculateTotal = () => {
+    if (!checkIn || !checkOut || !hotel) return 0;
+    const start = new Date(checkIn);
+    const end = new Date(checkOut);
+    const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+    if (days <= 0) return 0;
+    return days * hotel.pricePerNight * rooms;
+  }
+
+  const handleBooking = async () => {
+    if (!checkIn || !checkOut) {
+      setBookingMessage('Please select check-in and check-out dates.');
+      return;
+    }
+    const token = localStorage.getItem('token');
+    if (!token) {
+      setBookingMessage('Please login to secure your booking.');
+      return;
+    }
+
+    setBookingLoading(true);
+    setBookingMessage('');
+
+    try {
+      const res = await fetch('http://localhost:5136/api/bookings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          hotelId: id,
+          checkInDate: checkIn,
+          checkOutDate: checkOut,
+          numberOfRooms: rooms
+        })
+      });
+      
+      const data = await res.json().catch(() => ({}));
+      
+      if (res.ok) {
+        setBookingMessage('Booking created successfully! Redirecting...');
+        setTimeout(() => navigate('/bookings'), 2000);
+      } else {
+        setBookingMessage(data.message || 'Failed to create booking.');
+      }
+    } catch (err) {
+      setBookingMessage('An error occurred. Please try again.');
+    } finally {
+      setBookingLoading(false);
+    }
+  }
+
   const fetchReviews = async () => {
     try {
       const res = await fetch(`http://localhost:5136/api/reviews/hotel/${id}`)
@@ -74,7 +134,7 @@ function HotelDetails() {
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
-          hotelId: parseInt(id),
+          hotelId: id,
           rating: newRating,
           comment: newComment
         })
@@ -310,24 +370,60 @@ function HotelDetails() {
               </div>
 
               <div className="space-y-4 mb-8">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-500">Status</span>
-                  <span className={`font-bold ${hotel.availableRooms > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                    {hotel.availableRooms > 0 ? 'Available' : 'Sold Out'}
-                  </span>
+                <div className="flex flex-col gap-2">
+                  <label className="text-xs font-bold text-gray-500 uppercase tracking-widest">Check-In</label>
+                  <input 
+                    type="date" 
+                    value={checkIn}
+                    min={new Date().toISOString().split('T')[0]}
+                    onChange={(e) => setCheckIn(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all text-sm font-medium"
+                  />
                 </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-500">Room Category</span>
-                  <span className="text-gray-800 font-bold">Luxury Suite</span>
+                
+                <div className="flex flex-col gap-2">
+                  <label className="text-xs font-bold text-gray-500 uppercase tracking-widest">Check-Out</label>
+                  <input 
+                    type="date" 
+                    value={checkOut}
+                    min={checkIn || new Date().toISOString().split('T')[0]}
+                    onChange={(e) => setCheckOut(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all text-sm font-medium"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label className="text-xs font-bold text-gray-500 uppercase tracking-widest">Rooms</label>
+                  <input 
+                    type="number" 
+                    min="1"
+                    max={hotel.availableRooms}
+                    value={rooms}
+                    onChange={(e) => setRooms(parseInt(e.target.value) || 1)}
+                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all text-sm font-medium"
+                  />
                 </div>
               </div>
 
+              {calculateTotal() > 0 && (
+                <div className="mb-6 p-4 bg-indigo-50 rounded-2xl flex justify-between items-center border border-indigo-100">
+                  <span className="text-indigo-900 font-semibold">Total Price</span>
+                  <span className="text-indigo-700 font-bold text-xl">₹{calculateTotal().toLocaleString()}</span>
+                </div>
+              )}
+
+              {bookingMessage && (
+                <div className={`mb-6 p-4 rounded-xl text-sm font-semibold border ${bookingMessage.includes('success') ? 'bg-green-50 text-green-600 border-green-200' : 'bg-red-50 text-red-600 border-red-200'}`}>
+                  {bookingMessage}
+                </div>
+              )}
+
               <button
-                disabled={hotel.availableRooms === 0}
-                onClick={() => alert('Booking functionality coming in Batch 5!')}
+                disabled={hotel.availableRooms === 0 || bookingLoading}
+                onClick={handleBooking}
                 className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-300 text-white font-bold py-5 rounded-2xl transition-all shadow-xl shadow-indigo-600/20 active:scale-95 cursor-pointer border-none text-lg"
               >
-                {hotel.availableRooms > 0 ? 'Secure Booking' : 'Sold Out'}
+                {bookingLoading ? 'Processing...' : (hotel.availableRooms > 0 ? 'Secure Booking' : 'Sold Out')}
               </button>
               
               <p className="text-center text-[10px] text-gray-400 mt-4 uppercase tracking-widest font-bold">

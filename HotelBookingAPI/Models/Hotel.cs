@@ -2,14 +2,14 @@ namespace HotelBookingAPI.Models;
 
 public class Hotel
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = string.Empty;
     public string Location { get; set; } = string.Empty;
     public decimal PricePerNight { get; set; }
     public int AvailableRooms { get; set; }
 
     // New Fields
-    public int? OwnerId { get; set; }
+    public Guid? OwnerId { get; set; }
     public string Description { get; set; } = string.Empty;
     public string Amenities { get; set; } = string.Empty; // Comma separated
     public string ImageUrl { get; set; } = string.Empty;
@@ -22,4 +22,5 @@ public class Hotel
     public User? Owner { get; set; }
     public List<HotelImage> Images { get; set; } = new();
     public List<Review> Reviews { get; set; } = new();
+    public List<Booking> Bookings { get; set; } = new();
 }

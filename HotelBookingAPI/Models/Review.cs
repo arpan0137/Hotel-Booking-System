@@ -5,14 +5,14 @@ namespace HotelBookingAPI.Models
 {
     public class Review
     {
-        public int Id { get; set; }
+        public Guid Id { get; set; } = Guid.NewGuid();
         
         [Required]
-        public int HotelId { get; set; }
+        public Guid HotelId { get; set; }
         public Hotel? Hotel { get; set; }
         
         [Required]
-        public int UserId { get; set; }
+        public Guid UserId { get; set; }
         public User? User { get; set; }
         
         [Range(1, 5)]

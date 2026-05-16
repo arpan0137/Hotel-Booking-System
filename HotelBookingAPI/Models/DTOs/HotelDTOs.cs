@@ -33,14 +33,14 @@ public class UpdateHotelDTO
 
 public class HotelImageDTO
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
     public string ImageUrl { get; set; } = string.Empty;
     public bool IsPrimary { get; set; }
 }
 
 public class HotelResponseDTO
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string Location { get; set; } = string.Empty;
     public decimal PricePerNight { get; set; }
@@ -52,7 +52,7 @@ public class HotelResponseDTO
     public int StarCategory { get; set; }
     public double Rating { get; set; }
     public int ReviewCount { get; set; }
-    public int? OwnerId { get; set; }
+    public Guid? OwnerId { get; set; }
 }
 
 public class HotelSearchDTO

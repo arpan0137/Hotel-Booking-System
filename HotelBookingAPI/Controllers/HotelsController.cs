@@ -122,7 +122,7 @@ public class HotelsController : ControllerBase
 
     // GET /api/hotels/{id}
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(int id)
+    public async Task<IActionResult> GetById(Guid id)
     {
         var hotel = await _context.Hotels.Include(h => h.Images).FirstOrDefaultAsync(h => h.Id == id);
         if (hotel == null) return NotFound(new { message = "Hotel not found" });
@@ -135,7 +135,7 @@ public class HotelsController : ControllerBase
     [HttpGet("my")]
     public async Task<IActionResult> GetMyHotels()
     {
-        var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+        var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
         var hotels = await _context.Hotels.Include(h => h.Images).Where(h => h.OwnerId == userId).ToListAsync();
         return Ok(hotels.Select(MapToResponseDTO));
     }
@@ -145,7 +145,7 @@ public class HotelsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateHotel([FromBody] CreateHotelDTO dto)
     {
-        var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+        var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
 
         var hotel = new Hotel
         {
@@ -174,9 +174,9 @@ public class HotelsController : ControllerBase
     // PUT /api/hotels/{id}
     [Authorize(Roles = "hotel_admin")]
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateHotel(int id, [FromBody] UpdateHotelDTO dto)
+    public async Task<IActionResult> UpdateHotel(Guid id, [FromBody] UpdateHotelDTO dto)
     {
-        var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+        var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
         var hotel = await _context.Hotels.Include(h => h.Images).FirstOrDefaultAsync(h => h.Id == id);
 
         if (hotel == null) return NotFound(new { message = "Hotel not found" });
@@ -228,9 +228,9 @@ public class HotelsController : ControllerBase
     // DELETE /api/hotels/{id}
     [Authorize(Roles = "hotel_admin")]
     [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteHotel(int id)
+    public async Task<IActionResult> DeleteHotel(Guid id)
     {
-        var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+        var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
         var hotel = await _context.Hotels.Include(h => h.Images).FirstOrDefaultAsync(h => h.Id == id);
 
         if (hotel == null) return NotFound(new { message = "Hotel not found" });

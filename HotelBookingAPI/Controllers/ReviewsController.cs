@@ -20,7 +20,7 @@ namespace HotelBookingAPI.Controllers
         }
 
         [HttpGet("hotel/{hotelId}")]
-        public async Task<ActionResult<IEnumerable<ReviewReadDTO>>> GetHotelReviews(int hotelId)
+        public async Task<ActionResult<IEnumerable<ReviewReadDTO>>> GetHotelReviews(Guid hotelId)
         {
             var reviews = await _context.Reviews
                 .Include(r => r.User)
@@ -45,7 +45,7 @@ namespace HotelBookingAPI.Controllers
         [HttpPost]
         public async Task<ActionResult<ReviewReadDTO>> CreateReview(ReviewCreateDTO reviewDto)
         {
-            var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+            var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
 
             // Check if hotel exists
             var hotel = await _context.Hotels.FindAsync(reviewDto.HotelId);

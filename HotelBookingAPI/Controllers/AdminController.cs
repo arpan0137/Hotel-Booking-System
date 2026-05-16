@@ -57,7 +57,7 @@ public class AdminController : ControllerBase
 
     // PUT /api/admin/approve/{id}
     [HttpPut("approve/{id}")]
-    public async Task<IActionResult> Approve(int id)
+    public async Task<IActionResult> Approve(Guid id)
     {
         var user = await _context.Users.FindAsync(id);
         if (user == null) return NotFound(new { message = "User not found." });
@@ -70,7 +70,7 @@ public class AdminController : ControllerBase
 
     // PUT /api/admin/reject/{id}
     [HttpPut("reject/{id}")]
-    public async Task<IActionResult> Reject(int id)
+    public async Task<IActionResult> Reject(Guid id)
     {
         var user = await _context.Users.FindAsync(id);
         if (user == null) return NotFound(new { message = "User not found." });
