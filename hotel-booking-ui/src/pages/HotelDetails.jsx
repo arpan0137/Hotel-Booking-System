@@ -44,7 +44,7 @@ function HotelDetails() {
     setBookingMessage('');
 
     try {
-      const res = await fetch('http://localhost:5136/api/bookings', {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/bookings`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -75,7 +75,7 @@ function HotelDetails() {
 
   const fetchReviews = async () => {
     try {
-      const res = await fetch(`http://localhost:5136/api/reviews/hotel/${id}`)
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/reviews/hotel/${id}`)
       if (res.ok) {
         const data = await res.json()
         setReviews(data)
@@ -88,7 +88,7 @@ function HotelDetails() {
   useEffect(() => {
     const fetchHotel = async () => {
       try {
-        const res = await fetch(`http://localhost:5136/api/hotels/${id}`)
+        const res = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/${id}`)
         if (!res.ok) throw new Error('Hotel not found')
         const data = await res.json()
         setHotel(data)
@@ -127,7 +127,7 @@ function HotelDetails() {
 
     setSubmitting(true)
     try {
-      const res = await fetch('http://localhost:5136/api/reviews', {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/reviews`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -145,7 +145,7 @@ function HotelDetails() {
         setNewRating(5)
         fetchReviews()
         // Refresh hotel details to get updated rating
-        const hotelRes = await fetch(`http://localhost:5136/api/hotels/${id}`)
+        const hotelRes = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/${id}`)
         const hotelData = await hotelRes.json()
         setHotel(hotelData)
       } else {

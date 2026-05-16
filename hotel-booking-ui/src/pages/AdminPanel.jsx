@@ -22,10 +22,10 @@ function AdminPanel() {
     setLoading(true)
     try {
       const [pendingRes, usersRes] = await Promise.all([
-        fetch('http://localhost:5136/api/admin/requests', {
+        fetch(`${import.meta.env.VITE_API_URL}/api/admin/requests`, {
           headers: { Authorization: `Bearer ${token}` }
         }),
-        fetch('http://localhost:5136/api/admin/users', {
+        fetch(`${import.meta.env.VITE_API_URL}/api/admin/users`, {
           headers: { Authorization: `Bearer ${token}` }
         })
       ])
@@ -40,7 +40,7 @@ function AdminPanel() {
 
   const handleAction = async (id, action) => {
     try {
-      const res = await fetch(`http://localhost:5136/api/admin/${action}/${id}`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/${action}/${id}`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}` }
       })

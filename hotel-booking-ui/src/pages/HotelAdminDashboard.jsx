@@ -30,7 +30,7 @@ function HotelAdminDashboard() {
 
   const fetchHotels = async () => {
     try {
-      const res = await fetch('http://localhost:5136/api/hotels/my', {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/my`, {
         headers: { Authorization: `Bearer ${token}` }
       })
       if (res.ok) setHotels(await res.json())
@@ -59,7 +59,7 @@ function HotelAdminDashboard() {
         const formDataUpload = new FormData()
         formDataUpload.append('file', file)
 
-        const res = await fetch('http://localhost:5136/api/hotels/upload-image', {
+        const res = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/upload-image`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${token}` },
           body: formDataUpload
@@ -122,8 +122,8 @@ function HotelAdminDashboard() {
     }
 
     const url = isEditing 
-      ? `http://localhost:5136/api/hotels/${formData.id}`
-      : 'http://localhost:5136/api/hotels'
+      ? `${import.meta.env.VITE_API_URL}/api/hotels/${formData.id}`
+      : `${import.meta.env.VITE_API_URL}/api/hotels`
       
     const method = isEditing ? 'PUT' : 'POST'
 
@@ -151,7 +151,7 @@ function HotelAdminDashboard() {
     if (!confirm('Are you sure you want to delete this hotel?')) return
 
     try {
-      const res = await fetch(`http://localhost:5136/api/hotels/${id}`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/${id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` }
       })

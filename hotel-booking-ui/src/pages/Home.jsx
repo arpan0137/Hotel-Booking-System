@@ -70,7 +70,7 @@ function Home() {
         params.append('sortBy', sortMap[sortBy])
       }
 
-      const res = await fetch(`http://localhost:5136/api/hotels/search?${params.toString()}`)
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/search?${params.toString()}`)
       if (!res.ok) throw new Error()
       
       const data = await res.json()
@@ -112,7 +112,7 @@ function Home() {
     const triggerSearch = async () => {
       setLoading(true)
       try {
-        const res = await fetch(`http://localhost:5136/api/hotels/search?location=${encodeURIComponent(city)}&page=1&pageSize=${pageSize}`)
+        const res = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/search?location=${encodeURIComponent(city)}&page=1&pageSize=${pageSize}`)
         const data = await res.json()
         setHotels(data.items)
         setTotalCount(data.totalCount)
