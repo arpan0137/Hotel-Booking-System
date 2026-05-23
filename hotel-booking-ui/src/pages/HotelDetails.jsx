@@ -184,6 +184,9 @@ function HotelDetails() {
   }
 
   useEffect(() => {
+    // Scroll to top when page loads
+    window.scrollTo(0, 0);
+
     const fetchHotel = async () => {
       try {
         const res = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/${id}`)

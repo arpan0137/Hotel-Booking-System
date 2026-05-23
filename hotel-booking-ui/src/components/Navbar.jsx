@@ -36,7 +36,7 @@ function Navbar() {
   }
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-white/20">
+    <nav className="fixed top-0 left-0 right-0 z-[999] glass border-b border-white/20">
       <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
 
         <Link to="/" className="flex items-center gap-2 group no-underline">
