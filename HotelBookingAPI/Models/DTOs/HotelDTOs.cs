@@ -62,6 +62,9 @@ public class HotelSearchDTO
     public decimal? MaxPrice { get; set; }
     public double? MinRating { get; set; }
     public string? Amenities { get; set; } // Comma separated
+    public DateTime? CheckIn { get; set; }
+    public DateTime? CheckOut { get; set; }
+    public int? Rooms { get; set; }
     public string? SortBy { get; set; } // price_asc, price_desc, rating_desc
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 10;

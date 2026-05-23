@@ -32,10 +32,10 @@ public class BookingsController : ControllerBase
             return NotFound("Hotel not found.");
 
         if (request.CheckInDate.Date < DateTime.UtcNow.Date || request.CheckInDate >= request.CheckOutDate)
-            return BadRequest("Invalid check-in or check-out dates.");
+            return BadRequest(new { message = "Invalid check-in or check-out dates." });
 
         if (request.NumberOfRooms <= 0)
-            return BadRequest("Please select at least one room.");
+            return BadRequest(new { message = "Please select at least one room." });
 
         // Check availability
         var overlappingBookingsRooms = await _context.Bookings

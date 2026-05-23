@@ -17,6 +17,9 @@ public class Booking
     public decimal TotalPrice { get; set; }
     
     public string Status { get; set; } = "Pending"; // Pending, Confirmed, Cancelled, Completed
+
+    public string? RazorpayOrderId { get; set; }
+    public string? RazorpayPaymentId { get; set; }
     
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

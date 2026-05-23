@@ -10,6 +10,7 @@ function Home() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [searched, setSearched] = useState(false)
+  const [rooms, setRooms] = useState(1)
 
   // Date state
   const [startDate, setStartDate] = useState(null)
@@ -42,8 +43,12 @@ function Home() {
       const params = new URLSearchParams({
         location: location,
         page: currentPage,
-        pageSize: pageSize
+        pageSize: pageSize,
+        rooms: rooms
       })
+
+      if (startDate) params.append('checkIn', startDate.toISOString())
+      if (endDate) params.append('checkOut', endDate.toISOString())
 
       // Map UI filters to API params
       if (priceFilter === 'under1500') {
@@ -151,6 +156,7 @@ function Home() {
     setLocation('')
     setStartDate(null)
     setEndDate(null)
+    setRooms(1)
     setHotels([])
     setSearched(false)
     setError('')
@@ -160,7 +166,7 @@ function Home() {
   return (
     <>
       {/* Hero Section */}
-      <section className="relative pt-32 pb-20 px-6 z-20">
+      <section className="relative pt-32 pb-20 px-6 z-50">
         <div className="max-w-6xl mx-auto text-center relative z-10">
           <span className="inline-block px-4 py-1.5 rounded-full bg-indigo-500/10 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-6 border border-indigo-500/20">
             Premium Stays & Experiences
@@ -223,6 +229,22 @@ function Home() {
                 <span className="text-indigo-400 group-hover:scale-110 transition-transform pointer-events-none">📅</span>
               </div>
             </label>
+            
+            {/* Rooms Box */}
+            <label className="flex-1 flex flex-col items-start px-6 py-2 bg-white/5 rounded-3xl border border-white/10 focus-within:border-indigo-500/50 transition-all group cursor-text">
+              <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-1 group-focus-within:text-indigo-300">Rooms</span>
+              <div className="flex items-center w-full gap-3 h-8">
+                <span className="text-indigo-400 text-lg">🏨</span>
+                <input
+                  type="number"
+                  min="1"
+                  value={rooms}
+                  onChange={(e) => setRooms(e.target.value)}
+                  onBlur={() => { if (!rooms || rooms < 1) setRooms(1) }}
+                  className="bg-transparent text-white text-sm outline-none placeholder:text-gray-500 font-medium w-full"
+                />
+              </div>
+            </label>
 
             <button
               onClick={handleInitialSearch}
@@ -241,7 +263,7 @@ function Home() {
 
       {/* Filters Section */}
       {searched && (
-        <section className="max-w-6xl mx-auto px-6 mt-12 scroll-mt-24 relative z-30" id="results">
+        <section className="max-w-6xl mx-auto px-6 mt-12 scroll-mt-24 relative z-10" id="results">
           <div className="glass rounded-[2rem] p-6 flex flex-wrap gap-4 items-center shadow-xl border border-white/40">
             <div className="flex items-center gap-2 mr-4">
               <span className="w-8 h-8 bg-indigo-100 text-indigo-600 rounded-lg flex items-center justify-center text-xs">🔍</span>

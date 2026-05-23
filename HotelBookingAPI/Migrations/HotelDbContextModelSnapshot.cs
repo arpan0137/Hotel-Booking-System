@@ -43,6 +43,12 @@ namespace HotelBookingAPI.Migrations
                     b.Property<int>("NumberOfRooms")
                         .HasColumnType("int");
 
+                    b.Property<string>("RazorpayOrderId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RazorpayPaymentId")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -214,7 +220,7 @@ namespace HotelBookingAPI.Migrations
                             Id = new Guid("70c2cb13-0e31-45c0-b1f4-166af8c13dd6"),
                             Email = "admin@hotelbooking.com",
                             Name = "Super Admin",
-                            PasswordHash = "$2a$11$ZuhSgQXwu.3ea2eB1wTa/OR4sHerzdbQAQr2mftgxqd3qg0WLI3qe",
+                            PasswordHash = "$2a$11$GGumIWgBj8jGOvJyoCPU1uISqVlamnOnYczuLXhq6j5/q4zl5Tj8.",
                             Role = "super_admin",
                             Status = "approved"
                         });

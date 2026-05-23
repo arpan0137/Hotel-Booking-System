@@ -93,7 +93,19 @@ public class HotelsController : ControllerBase
             }
         }
 
-        // 2. Sorting
+        // 2. Availability Filtering
+        if (search.CheckIn.HasValue && search.CheckOut.HasValue && search.Rooms.HasValue)
+        {
+            var checkIn = search.CheckIn.Value;
+            var checkOut = search.CheckOut.Value;
+            var requiredRooms = search.Rooms.Value;
+
+            query = query.Where(h => h.AvailableRooms - (h.Bookings
+                .Where(b => b.Status != "Cancelled" && b.CheckInDate.Date < checkOut.Date && b.CheckOutDate.Date > checkIn.Date)
+                .Sum(b => (int?)b.NumberOfRooms) ?? 0) >= requiredRooms);
+        }
+
+        // 3. Sorting
         query = search.SortBy switch
         {
             "price_asc" => query.OrderBy(h => h.PricePerNight),

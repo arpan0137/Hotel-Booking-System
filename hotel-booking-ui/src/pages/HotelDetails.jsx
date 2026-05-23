@@ -35,6 +35,23 @@ function HotelDetails() {
     return days * hotel.pricePerNight * parseInt(rooms);
   }
 
+  const loadRazorpayScript = () => {
+    return new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
+
+  const formatLocalDate = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
   const handleBooking = async () => {
     if (!startDate || !endDate) {
       setBookingMessage('Please select check-in and check-out dates.');
@@ -58,23 +75,98 @@ function HotelDetails() {
         },
         body: JSON.stringify({
           hotelId: id,
-          checkInDate: startDate.toISOString().split('T')[0],
-          checkOutDate: endDate.toISOString().split('T')[0],
+          checkInDate: formatLocalDate(startDate),
+          checkOutDate: formatLocalDate(endDate),
           numberOfRooms: rooms
         })
       });
       
-      const data = await res.json().catch(() => ({}));
+      const bookingData = await res.json().catch(() => ({}));
       
-      if (res.ok) {
-        setBookingMessage('Booking created successfully! Redirecting...');
-        setTimeout(() => navigate('/bookings'), 2000);
-      } else {
-        setBookingMessage(data.message || 'Failed to create booking.');
+      if (!res.ok) {
+        setBookingMessage(bookingData.message || 'Failed to create booking.');
+        setBookingLoading(false);
+        return;
       }
+
+      setBookingMessage('Booking created! Initiating payment...');
+      
+      // Load Razorpay
+      const resScript = await loadRazorpayScript();
+      if (!resScript) {
+        setBookingMessage('Razorpay SDK failed to load. Are you online?');
+        setBookingLoading(false);
+        return;
+      }
+
+      // Create Order
+      const orderRes = await fetch(`${import.meta.env.VITE_API_URL}/api/payments/create-order`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ bookingId: bookingData.bookingId })
+      });
+
+      const orderData = await orderRes.json();
+      if (!orderRes.ok) {
+        setBookingMessage(orderData.message || 'Failed to initialize payment.');
+        setBookingLoading(false);
+        return;
+      }
+
+      // Open Razorpay Checkout
+      const options = {
+        key: import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_SstKsIq7RNMaek',
+        amount: orderData.amount,
+        currency: orderData.currency,
+        name: "Hotel Booking System",
+        description: `Booking at ${orderData.hotelName}`,
+        order_id: orderData.orderId,
+        handler: async function (response) {
+          setBookingMessage('Verifying payment...');
+          const verifyRes = await fetch(`${import.meta.env.VITE_API_URL}/api/payments/verify`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature
+            })
+          });
+
+          if (verifyRes.ok) {
+            setBookingMessage('Payment successful! Redirecting...');
+            setTimeout(() => navigate('/bookings'), 2000);
+          } else {
+            setBookingMessage('Payment verification failed.');
+            setBookingLoading(false);
+          }
+        },
+        prefill: {
+          name: "User",
+          email: "user@example.com",
+          contact: "9999999999"
+        },
+        theme: {
+          color: "#4f46e5"
+        }
+      };
+
+      const paymentObject = new window.Razorpay(options);
+      paymentObject.on('payment.failed', function (response) {
+        setBookingMessage(`Payment failed: ${response.error.description}`);
+        setBookingLoading(false);
+      });
+      
+      paymentObject.open();
+
     } catch (err) {
       setBookingMessage('An error occurred. Please try again.');
-    } finally {
       setBookingLoading(false);
     }
   }
@@ -393,14 +485,6 @@ function HotelDetails() {
                       wrapperClassName="w-full"
                       popperPlacement="bottom"
                       monthsShown={1}
-                      popperModifiers={[
-                        {
-                          name: "offset",
-                          options: {
-                            offset: [0, 40],
-                          },
-                        },
-                      ]}
                     />
                     <span className="absolute right-4 top-1/2 -translate-y-1/2 text-indigo-400 pointer-events-none">📅</span>
                   </div>
@@ -449,7 +533,7 @@ function HotelDetails() {
               </button>
               
               <p className="text-center text-[10px] text-gray-400 mt-4 uppercase tracking-widest font-bold">
-                No payment needed yet
+                Secured by Razorpay
               </p>
             </div>
           </div>
