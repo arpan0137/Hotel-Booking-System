@@ -49,6 +49,9 @@ namespace HotelBookingAPI.Migrations
                     b.Property<string>("RazorpayPaymentId")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<decimal>("RefundAmount")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<Guid?>("RoomCategoryId")
                         .HasColumnType("uniqueidentifier");
 
@@ -108,8 +111,22 @@ namespace HotelBookingAPI.Migrations
                     b.Property<int>("AvailableRooms")
                         .HasColumnType("int");
 
+                    b.Property<string>("CancellationType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<int>("CustomFreeCancellationDays")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("CustomPartialRefundPercentage")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CustomPolicyDescription")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -313,7 +330,7 @@ namespace HotelBookingAPI.Migrations
                             Id = new Guid("70c2cb13-0e31-45c0-b1f4-166af8c13dd6"),
                             Email = "admin@hotelbooking.com",
                             Name = "Super Admin",
-                            PasswordHash = "$2a$11$oFwWzvEfH9CZ9BtPTPJUbuqsDk4bMqKDN4cArtXSyL8dOr6kLWHZq",
+                            PasswordHash = "$2a$11$1XrKYRI3UFeRpTMeC94WN.T.TI5e3Al.ZW0wdJMgd7xg6oyKIFg6C",
                             Role = "super_admin",
                             Status = "approved"
                         });

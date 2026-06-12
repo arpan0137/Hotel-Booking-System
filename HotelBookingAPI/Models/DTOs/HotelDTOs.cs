@@ -17,6 +17,10 @@ public class CreateHotelDTO
     public string Amenities { get; set; } = string.Empty;
     public List<ImageInputDTO> Images { get; set; } = new(); // Multiple images with metadata
     public int StarCategory { get; set; } = 3;
+    public string CancellationType { get; set; } = "Free24H";
+    public int CustomFreeCancellationDays { get; set; } = 1;
+    public decimal CustomPartialRefundPercentage { get; set; } = 50.0m;
+    public string CustomPolicyDescription { get; set; } = string.Empty;
 }
 
 public class UpdateHotelDTO
@@ -29,6 +33,10 @@ public class UpdateHotelDTO
     public string Amenities { get; set; } = string.Empty;
     public List<ImageInputDTO> Images { get; set; } = new(); // Multiple images with metadata
     public int StarCategory { get; set; } = 3;
+    public string CancellationType { get; set; } = "Free24H";
+    public int CustomFreeCancellationDays { get; set; } = 1;
+    public decimal CustomPartialRefundPercentage { get; set; } = 50.0m;
+    public string CustomPolicyDescription { get; set; } = string.Empty;
 }
 
 public class HotelImageDTO
@@ -53,6 +61,10 @@ public class HotelResponseDTO
     public double Rating { get; set; }
     public int ReviewCount { get; set; }
     public Guid? OwnerId { get; set; }
+    public string CancellationType { get; set; } = "Free24H";
+    public int CustomFreeCancellationDays { get; set; } = 1;
+    public decimal CustomPartialRefundPercentage { get; set; } = 50.0m;
+    public string CustomPolicyDescription { get; set; } = string.Empty;
 }
 
 public class HotelSearchDTO

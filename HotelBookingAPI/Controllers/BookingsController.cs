@@ -131,6 +131,7 @@ public class BookingsController : ControllerBase
                 CheckOutDate = b.CheckOutDate,
                 NumberOfRooms = b.NumberOfRooms,
                 TotalPrice = b.TotalPrice,
+                RefundAmount = b.RefundAmount,
                 Status = b.Status,
                 CreatedAt = b.CreatedAt
             })
@@ -177,6 +178,7 @@ public class BookingsController : ControllerBase
                 CheckOutDate = b.CheckOutDate,
                 NumberOfRooms = b.NumberOfRooms,
                 TotalPrice = b.TotalPrice,
+                RefundAmount = b.RefundAmount,
                 Status = b.Status,
                 CreatedAt = b.CreatedAt
             })
@@ -209,7 +211,119 @@ public class BookingsController : ControllerBase
             return BadRequest("Invalid status");
         }
 
-        if (dto.Status == "Cancelled" && booking.Status != "Cancelled" && booking.RoomCategoryId.HasValue)
+        if (dto.Status == "Cancelled" && booking.Status != "Cancelled")
+        {
+            // Calculate Refund
+            if (booking.Hotel!.CancellationType == "NonRefundable")
+            {
+                booking.RefundAmount = 0;
+            }
+            else if (booking.Hotel.CancellationType == "Free24H")
+            {
+                if (DateTime.UtcNow < booking.CheckInDate.AddDays(-1))
+                {
+                    booking.RefundAmount = booking.TotalPrice;
+                }
+                else
+                {
+                    booking.RefundAmount = 0;
+                }
+            }
+            else if (booking.Hotel.CancellationType == "Partial50")
+            {
+                booking.RefundAmount = booking.TotalPrice * 0.50m;
+            }
+            else if (booking.Hotel.CancellationType == "Custom")
+            {
+                if (DateTime.UtcNow < booking.CheckInDate.AddDays(-booking.Hotel.CustomFreeCancellationDays))
+                {
+                    booking.RefundAmount = booking.TotalPrice;
+                }
+                else
+                {
+                    booking.RefundAmount = booking.TotalPrice * (booking.Hotel.CustomPartialRefundPercentage / 100);
+                }
+            }
+
+            // Restore Inventory
+            if (booking.RoomCategoryId.HasValue)
+            {
+                var days = (booking.CheckOutDate - booking.CheckInDate).Days;
+                for (int i = 0; i < days; i++)
+                {
+                    var date = booking.CheckInDate.AddDays(i).Date;
+                    var dailyInv = await _context.DailyRoomInventories
+                        .FirstOrDefaultAsync(d => d.RoomCategoryId == booking.RoomCategoryId.Value && d.Date.Date == date);
+                        
+                    if (dailyInv != null)
+                    {
+                        dailyInv.AvailableRooms += booking.NumberOfRooms;
+                    }
+                }
+            }
+        }
+
+        booking.Status = dto.Status;
+        await _context.SaveChangesAsync();
+
+        return Ok(new { message = "Booking status updated successfully" });
+    }
+
+    [HttpPatch("{id}/cancel")]
+    [Authorize]
+    public async Task<IActionResult> CancelBooking(Guid id)
+    {
+        var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out Guid userId))
+            return Unauthorized();
+
+        var booking = await _context.Bookings.Include(b => b.Hotel).FirstOrDefaultAsync(b => b.Id == id);
+        if (booking == null) return NotFound("Booking not found");
+
+        if (booking.UserId != userId)
+        {
+            return Forbid();
+        }
+
+        if (booking.Status == "Cancelled" || booking.Status == "Completed")
+        {
+            return BadRequest(new { message = "Booking cannot be cancelled in its current state." });
+        }
+
+        // Refund calculation
+        if (booking.Hotel!.CancellationType == "NonRefundable")
+        {
+            booking.RefundAmount = 0;
+        }
+        else if (booking.Hotel.CancellationType == "Free24H")
+        {
+            if (DateTime.UtcNow < booking.CheckInDate.AddDays(-1))
+            {
+                booking.RefundAmount = booking.TotalPrice;
+            }
+            else
+            {
+                booking.RefundAmount = 0;
+            }
+        }
+        else if (booking.Hotel.CancellationType == "Partial50")
+        {
+            booking.RefundAmount = booking.TotalPrice * 0.50m;
+        }
+        else if (booking.Hotel.CancellationType == "Custom")
+        {
+            if (DateTime.UtcNow < booking.CheckInDate.AddDays(-booking.Hotel.CustomFreeCancellationDays))
+            {
+                booking.RefundAmount = booking.TotalPrice;
+            }
+            else
+            {
+                booking.RefundAmount = booking.TotalPrice * (booking.Hotel.CustomPartialRefundPercentage / 100);
+            }
+        }
+
+        // Restore inventory
+        if (booking.RoomCategoryId.HasValue)
         {
             var days = (booking.CheckOutDate - booking.CheckInDate).Days;
             for (int i = 0; i < days; i++)
@@ -225,10 +339,67 @@ public class BookingsController : ControllerBase
             }
         }
 
-        booking.Status = dto.Status;
+        booking.Status = "Cancelled";
         await _context.SaveChangesAsync();
 
-        return Ok(new { message = "Booking status updated successfully" });
+        return Ok(new { message = "Booking cancelled successfully", refundAmount = booking.RefundAmount });
+    }
+
+    [HttpGet("{id}/refund-preview")]
+    [Authorize]
+    public async Task<IActionResult> GetRefundPreview(Guid id)
+    {
+        var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out Guid userId))
+            return Unauthorized();
+
+        var booking = await _context.Bookings.Include(b => b.Hotel).FirstOrDefaultAsync(b => b.Id == id);
+        if (booking == null) return NotFound("Booking not found");
+
+        if (booking.UserId != userId)
+        {
+            return Forbid();
+        }
+
+        if (booking.Status == "Cancelled" || booking.Status == "Completed")
+        {
+            return BadRequest(new { message = "Booking cannot be cancelled in its current state." });
+        }
+
+        decimal refundAmount = 0;
+
+        if (booking.Hotel!.CancellationType == "NonRefundable")
+        {
+            refundAmount = 0;
+        }
+        else if (booking.Hotel.CancellationType == "Free24H")
+        {
+            if (DateTime.UtcNow < booking.CheckInDate.AddDays(-1))
+            {
+                refundAmount = booking.TotalPrice;
+            }
+            else
+            {
+                refundAmount = 0;
+            }
+        }
+        else if (booking.Hotel.CancellationType == "Partial50")
+        {
+            refundAmount = booking.TotalPrice * 0.50m;
+        }
+        else if (booking.Hotel.CancellationType == "Custom")
+        {
+            if (DateTime.UtcNow < booking.CheckInDate.AddDays(-booking.Hotel.CustomFreeCancellationDays))
+            {
+                refundAmount = booking.TotalPrice;
+            }
+            else
+            {
+                refundAmount = booking.TotalPrice * (booking.Hotel.CustomPartialRefundPercentage / 100);
+            }
+        }
+
+        return Ok(new { refundAmount = refundAmount, totalPrice = booking.TotalPrice });
     }
 }
 

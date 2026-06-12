@@ -604,6 +604,18 @@ function HotelDetails() {
                 </div>
               </div>
 
+              <div className="mb-6 p-4 bg-gray-50 rounded-2xl border border-gray-100 text-sm">
+                <h4 className="font-bold text-gray-900 mb-2 flex items-center gap-2">
+                  <span>🛡️</span> Cancellation Policy
+                </h4>
+                <p className="text-gray-600">
+                  {hotel.cancellationType === 'Free24H' && "Free cancellation up to 24 hours before check-in. Non-refundable thereafter."}
+                  {hotel.cancellationType === 'Partial50' && "50% refund anytime before check-in."}
+                  {hotel.cancellationType === 'NonRefundable' && "Non-refundable. You will not receive a refund if you cancel."}
+                  {hotel.cancellationType === 'Custom' && (hotel.customPolicyDescription || `Custom Policy: Free cancellation up to ${hotel.customFreeCancellationDays} days before check-in, else ${hotel.customPartialRefundPercentage}% refund.`)}
+                </p>
+              </div>
+
               {calculateTotal() > 0 && (
                 <div className="mb-6 p-4 bg-indigo-50 rounded-2xl flex justify-between items-center border border-indigo-100">
                   <span className="text-indigo-900 font-semibold">Total Price</span>

@@ -8,6 +8,12 @@ public class Hotel
     public decimal PricePerNight { get; set; }
     public int AvailableRooms { get; set; }
 
+    // Cancellation Policy
+    public string CancellationType { get; set; } = "Free24H"; // Free24H, Partial50, NonRefundable, Custom
+    public int CustomFreeCancellationDays { get; set; } = 1; 
+    public decimal CustomPartialRefundPercentage { get; set; } = 50.0m;
+    public string CustomPolicyDescription { get; set; } = string.Empty;
+
     // New Fields
     public Guid? OwnerId { get; set; }
     public string Description { get; set; } = string.Empty;

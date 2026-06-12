@@ -21,6 +21,8 @@ public class Booking
     
     public string Status { get; set; } = "Pending"; // Pending, Confirmed, Cancelled, Completed
 
+    public decimal RefundAmount { get; set; } = 0;
+
     public string? RazorpayOrderId { get; set; }
     public string? RazorpayPaymentId { get; set; }
     

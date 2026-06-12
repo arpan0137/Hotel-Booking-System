@@ -21,6 +21,10 @@ function HotelAdminDashboard() {
     description: '',
     amenities: '',
     starCategory: 3,
+    cancellationType: 'Free24H',
+    customFreeCancellationDays: 1,
+    customPartialRefundPercentage: 50,
+    customPolicyDescription: '',
     images: [] // Array of { imageUrl, publicId, isPrimary }
   })
 
@@ -114,6 +118,10 @@ function HotelAdminDashboard() {
       description: formData.description,
       amenities: formData.amenities,
       starCategory: Number(formData.starCategory),
+      cancellationType: formData.cancellationType,
+      customFreeCancellationDays: Number(formData.customFreeCancellationDays),
+      customPartialRefundPercentage: Number(formData.customPartialRefundPercentage),
+      customPolicyDescription: formData.customPolicyDescription,
       images: formData.images.map(img => ({
         imageUrl: img.imageUrl,
         publicId: img.publicId,
@@ -171,6 +179,10 @@ function HotelAdminDashboard() {
       description: hotel.description || '',
       amenities: hotel.amenities ? hotel.amenities.join(', ') : '',
       starCategory: hotel.starCategory || 3,
+      cancellationType: hotel.cancellationType || 'Free24H',
+      customFreeCancellationDays: hotel.customFreeCancellationDays || 1,
+      customPartialRefundPercentage: hotel.customPartialRefundPercentage || 50,
+      customPolicyDescription: hotel.customPolicyDescription || '',
       images: hotel.images || []
     })
     setIsEditing(true)
@@ -187,6 +199,10 @@ function HotelAdminDashboard() {
       description: '',
       amenities: '',
       starCategory: 3,
+      cancellationType: 'Free24H',
+      customFreeCancellationDays: 1,
+      customPartialRefundPercentage: 50,
+      customPolicyDescription: '',
       images: []
     })
     setIsEditing(false)
@@ -302,7 +318,40 @@ function HotelAdminDashboard() {
                     {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n} Stars</option>)}
                   </select>
                 </div>
-                <div className="md:col-span-2">
+
+                <div className="md:col-span-2 border-t pt-4 mt-2">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Cancellation Policy</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Policy Type</label>
+                      <select name="cancellationType" value={formData.cancellationType} onChange={handleInputChange} className="w-full px-4 py-2 border rounded-lg bg-white">
+                        <option value="Free24H">Free Cancellation till 24 hours before</option>
+                        <option value="Partial50">50% Refund anytime</option>
+                        <option value="NonRefundable">Non-refundable</option>
+                        <option value="Custom">Custom Policy</option>
+                      </select>
+                    </div>
+
+                    {formData.cancellationType === 'Custom' && (
+                      <>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Free Cancellation Days (Before Check-in)</label>
+                          <input type="number" name="customFreeCancellationDays" value={formData.customFreeCancellationDays} onChange={handleInputChange} className="w-full px-4 py-2 border rounded-lg" min="0" />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Partial Refund Percentage (%)</label>
+                          <input type="number" name="customPartialRefundPercentage" value={formData.customPartialRefundPercentage} onChange={handleInputChange} className="w-full px-4 py-2 border rounded-lg" min="0" max="100" />
+                        </div>
+                        <div className="md:col-span-2">
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Custom Policy Description</label>
+                          <input type="text" name="customPolicyDescription" value={formData.customPolicyDescription} onChange={handleInputChange} placeholder="e.g. 100% refund before 48h, 20% afterwards" className="w-full px-4 py-2 border rounded-lg" />
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="md:col-span-2 border-t pt-4 mt-2">
                   <label className="block text-sm font-medium text-gray-700 mb-2">Hotel Images</label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
                     {formData.images.map((img, idx) => (

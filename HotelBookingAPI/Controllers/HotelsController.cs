@@ -53,7 +53,11 @@ public class HotelsController : ControllerBase
             StarCategory = hotel.StarCategory,
             Rating = hotel.Rating,
             ReviewCount = hotel.ReviewCount,
-            OwnerId = hotel.OwnerId
+            OwnerId = hotel.OwnerId,
+            CancellationType = hotel.CancellationType,
+            CustomFreeCancellationDays = hotel.CustomFreeCancellationDays,
+            CustomPartialRefundPercentage = hotel.CustomPartialRefundPercentage,
+            CustomPolicyDescription = hotel.CustomPolicyDescription
         };
     }
 
@@ -168,6 +172,10 @@ public class HotelsController : ControllerBase
             Description = dto.Description,
             Amenities = dto.Amenities,
             StarCategory = dto.StarCategory,
+            CancellationType = dto.CancellationType,
+            CustomFreeCancellationDays = dto.CustomFreeCancellationDays,
+            CustomPartialRefundPercentage = dto.CustomPartialRefundPercentage,
+            CustomPolicyDescription = dto.CustomPolicyDescription,
             OwnerId = userId,
             Images = dto.Images.Select(i => new HotelImage 
             { 
@@ -201,6 +209,10 @@ public class HotelsController : ControllerBase
         hotel.Description = dto.Description;
         hotel.Amenities = dto.Amenities;
         hotel.StarCategory = dto.StarCategory;
+        hotel.CancellationType = dto.CancellationType;
+        hotel.CustomFreeCancellationDays = dto.CustomFreeCancellationDays;
+        hotel.CustomPartialRefundPercentage = dto.CustomPartialRefundPercentage;
+        hotel.CustomPolicyDescription = dto.CustomPolicyDescription;
 
         // Update Images
         // 1. Identify images to delete from Cloudinary

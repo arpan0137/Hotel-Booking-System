@@ -40,6 +40,46 @@ function Bookings() {
     fetchBookings()
   }, [])
 
+  const handleCancelBooking = async (id) => {
+    try {
+      const token = localStorage.getItem('token');
+      
+      // Fetch refund preview
+      const previewRes = await fetch(`${import.meta.env.VITE_API_URL}/api/bookings/${id}/refund-preview`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (!previewRes.ok) {
+        alert('Could not calculate refund amount. Cancellation aborted.');
+        return;
+      }
+      
+      const previewData = await previewRes.json();
+      
+      // Confirm with exact amount
+      const msg = `Cancel Booking?\nYou are eligible for a refund of ₹${previewData.refundAmount.toLocaleString()}. This action cannot be undone.`;
+      if (!window.confirm(msg)) return;
+
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/bookings/${id}/cancel`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      
+      const data = await res.json();
+      if (res.ok) {
+        alert(`Booking cancelled successfully. Refund amount: ₹${data.refundAmount}`);
+        // Refresh bookings
+        setBookings(prev => prev.map(b => b.id === id ? { ...b, status: 'Cancelled', refundAmount: data.refundAmount } : b));
+      } else {
+        alert(data.message || 'Failed to cancel booking.');
+      }
+    } catch (err) {
+      alert('Error cancelling booking.');
+    }
+  }
+
   if (loading) return <div className="text-center py-40">Loading bookings...</div>
   if (error) return <div className="text-center py-40 text-red-500">{error}</div>
 
@@ -72,6 +112,19 @@ function Bookings() {
                 <span className={`text-[10px] font-bold px-4 py-1.5 rounded-full uppercase tracking-widest ${statusColor[b.status] || 'bg-gray-100 text-gray-600'}`}>
                   {b.status}
                 </span>
+                {b.status === 'Cancelled' && b.refundAmount !== undefined && (
+                  <span className="text-xs font-medium text-gray-500">
+                    Refund: ₹{b.refundAmount.toLocaleString()}
+                  </span>
+                )}
+                {(b.status === 'Pending' || b.status === 'Confirmed') && (
+                  <button 
+                    onClick={() => handleCancelBooking(b.id)}
+                    className="text-xs font-bold text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 px-4 py-2 rounded-lg transition-colors border-none cursor-pointer mt-2"
+                  >
+                    Cancel Booking
+                  </button>
+                )}
               </div>
             </div>
           ))}
