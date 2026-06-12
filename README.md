@@ -11,8 +11,8 @@ This system provides a robust platform for users to search for hotels, for prope
 ### 🔐 Authentication & Authorization
 - **JWT-Based Security**: Secure authentication for all users.
 - **Role-Based Access Control (RBAC)**:
-  - **User**: Search hotels and view property details.
-  - **Hotel Admin**: Manage their own hotels (CRUD) and upload property images.
+  - **User**: Search hotels, view property details, and make bookings.
+  - **Hotel Admin**: Manage their own hotels (CRUD), room categories, and property images.
   - **Super Admin**: Oversee the entire platform, including approving new Hotel Admin accounts.
 
 ### 🏨 Hotel Management
@@ -20,17 +20,22 @@ This system provides a robust platform for users to search for hotels, for prope
 - **Cloudinary Integration**: Automatic image optimization and cloud storage for property photos.
 - **Detailed Listings**: Properties include amenities, star categories, location, pricing, and descriptions.
 
-### 🔍 Search & UI
-- **City-Based Search**: Quickly find hotels in specific cities.
-- **Modern Dashboard**: A clean management interface for property owners.
-- **Responsive Design**: Built with Tailwind CSS for a seamless experience across desktop and mobile.
+### 🔍 Search & Booking
+- **City-Based Search**: Quickly find hotels in specific cities with date and capacity filters.
+- **Secure Payments**: Integrated Razorpay checkout for seamless and secure booking transactions.
+- **Booking Management**: Users can view their bookings and request cancellations with refund calculation.
+
+### 🎨 Modern UI/UX
+- **Interactive UI**: Built with Tailwind CSS, featuring glassmorphism and modern aesthetics.
+- **Component Libraries**: Utilizing Lucide-React for premium iconography, Sonner for non-intrusive toast notifications, and Shadcn UI for accessible dialogs.
+- **Responsive Design**: Seamless experience across desktop and mobile devices.
 
 ## 🛠️ Tech Stack
 
 - **Backend**: ASP.NET Core 8.0 Web API, Entity Framework Core.
-- **Frontend**: React 18 (Vite), Tailwind CSS, React Router.
-- **Database**: SQLite (Development).
-- **Storage**: Cloudinary (Image Management).
+- **Frontend**: React 18 (Vite), Tailwind CSS, Lucide-React, Shadcn UI, Sonner Toasts.
+- **Database**: SQL Server (LocalDB).
+- **External APIs**: Cloudinary (Image Management) & Razorpay (Payment Gateway).
 
 ## 🚦 Getting Started
 
