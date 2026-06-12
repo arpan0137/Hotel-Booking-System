@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Building2 } from 'lucide-react'
 
 function Footer() {
   return (
@@ -7,7 +8,7 @@ function Footer() {
 
         {/* Brand */}
         <div>
-          <h3 className="text-white font-bold text-lg mb-2">🏨 HotelBook</h3>
+          <h3 className="text-white font-bold text-lg mb-2 flex items-center gap-2"><Building2 size={20} className="text-indigo-400" /> HotelBook</h3>
           <p className="text-sm text-gray-400">Find and book your perfect stay anywhere in India.</p>
         </div>
 

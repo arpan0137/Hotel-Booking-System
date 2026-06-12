@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { Toaster } from 'sonner'
 import { AuthProvider } from './context/AuthContext'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
@@ -57,6 +58,7 @@ function App() {
             </Routes>
           </main>
           <Footer />
+          <Toaster richColors position="top-right" />
         </div>
       </AuthProvider>
     </BrowserRouter>

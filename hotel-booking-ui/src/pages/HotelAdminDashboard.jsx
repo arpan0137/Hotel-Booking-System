@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
+import { Trash2 } from 'lucide-react'
+import { ConfirmationDialog } from '../components/ConfirmationDialog'
 
 function HotelAdminDashboard() {
   const { user, token } = useAuth()
@@ -11,6 +14,8 @@ function HotelAdminDashboard() {
   const [showModal, setShowModal] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [uploadingImage, setUploadingImage] = useState(false)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [deleteDialogData, setDeleteDialogData] = useState({ id: null, loading: false })
   
   const [formData, setFormData] = useState({
     id: null,
@@ -83,8 +88,9 @@ function HotelAdminDashboard() {
         ...prev, 
         images: [...prev.images, ...uploadedImages] 
       }))
+      toast.success(`${uploadedImages.length} image(s) uploaded successfully.`)
     } catch {
-      // Handle error
+      toast.error('Image upload failed.')
     } finally {
       setUploadingImage(false)
     }
@@ -149,23 +155,43 @@ function HotelAdminDashboard() {
         setShowModal(false)
         fetchHotels()
         resetForm()
+        toast.success(isEditing ? 'Hotel updated successfully!' : 'Hotel created successfully!')
+      } else {
+        const data = await res.json().catch(() => ({}))
+        toast.error(data.message || 'Failed to save hotel.')
       }
     } catch {
-      // Handle error
+      toast.error('Could not connect to server.')
     }
   }
 
-  const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to delete this hotel?')) return
+  const handleDeleteClick = (id) => {
+    setDeleteDialogData({ id, loading: false })
+    setDeleteDialogOpen(true)
+  }
 
+  const confirmDelete = async () => {
+    const { id } = deleteDialogData;
+    if (!id) return;
+    setDeleteDialogData(prev => ({ ...prev, loading: true }))
     try {
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/${id}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
       })
-      if (res.ok) fetchHotels()
+      if (res.ok) {
+        toast.success('Hotel deleted successfully')
+        fetchHotels()
+        setDeleteDialogOpen(false)
+      } else {
+        toast.error('Failed to delete hotel')
+      }
     } catch {
-      // Handle error
+      toast.error('Error deleting hotel')
+    } finally {
+      setDeleteDialogData(prev => ({ ...prev, loading: false }))
     }
   }
 
@@ -276,8 +302,8 @@ function HotelAdminDashboard() {
                       Edit
                     </button>
                     <button 
-                      onClick={() => handleDelete(h.id)}
-                      className="text-red-500 hover:text-red-700 font-medium bg-transparent border-none cursor-pointer"
+                      onClick={() => handleDeleteClick(h.id)}
+                      className="bg-red-50 hover:bg-red-100 text-red-600 px-4 py-2 rounded-lg text-sm font-semibold transition border border-red-100 cursor-pointer"
                     >
                       Delete
                     </button>
@@ -325,6 +351,7 @@ function HotelAdminDashboard() {
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">Policy Type</label>
                       <select name="cancellationType" value={formData.cancellationType} onChange={handleInputChange} className="w-full px-4 py-2 border rounded-lg bg-white">
+                        <option value="None">None (No Policy)</option>
                         <option value="Free24H">Free Cancellation till 24 hours before</option>
                         <option value="Partial50">50% Refund anytime</option>
                         <option value="NonRefundable">Non-refundable</option>
@@ -372,7 +399,7 @@ function HotelAdminDashboard() {
                             className="p-1.5 rounded-full bg-white text-red-500 hover:bg-red-500 hover:text-white transition-colors"
                             title="Remove Image"
                           >
-                            🗑️
+                            <Trash2 size={16} />
                           </button>
                         </div>
                         {img.isPrimary && (
@@ -410,6 +437,17 @@ function HotelAdminDashboard() {
           </div>
         </div>
       )}
+      
+      <ConfirmationDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title="Delete Hotel"
+        description="Are you sure you want to delete this hotel? This action cannot be undone."
+        confirmText="Delete Hotel"
+        cancelText="Cancel"
+        onConfirm={confirmDelete}
+        loading={deleteDialogData.loading}
+      />
     </div>
   )
 }

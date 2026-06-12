@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-
+import { Bed, Users, Trash2, ArrowLeft } from 'lucide-react'
+import { toast } from 'sonner'
+import { ConfirmationDialog } from '../components/ConfirmationDialog'
 function ManageRooms() {
   const { hotelId } = useParams()
   const navigate = useNavigate()
@@ -13,6 +15,8 @@ function ManageRooms() {
   const [isEditing, setIsEditing] = useState(false)
   const [uploadingImage, setUploadingImage] = useState(false)
   const [hotelDetails, setHotelDetails] = useState(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [deleteDialogData, setDeleteDialogData] = useState({ id: null, loading: false })
   
   const [formData, setFormData] = useState({
     id: null,
@@ -144,17 +148,31 @@ function ManageRooms() {
     }
   }
 
-  const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to delete this room category?')) return
+  const handleDeleteClick = (id) => {
+    setDeleteDialogData({ id, loading: false })
+    setDeleteDialogOpen(true)
+  }
 
+  const confirmDelete = async () => {
+    const { id } = deleteDialogData;
+    if (!id) return;
+    setDeleteDialogData(prev => ({ ...prev, loading: true }))
     try {
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/RoomCategories/${id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` }
       })
-      if (res.ok) fetchCategories()
+      if (res.ok) {
+        toast.success('Room category deleted successfully')
+        fetchCategories()
+        setDeleteDialogOpen(false)
+      } else {
+        toast.error('Failed to delete room category')
+      }
     } catch {
-      console.error("Delete failed")
+      toast.error('Error deleting room category')
+    } finally {
+      setDeleteDialogData(prev => ({ ...prev, loading: false }))
     }
   }
 
@@ -193,7 +211,7 @@ function ManageRooms() {
         onClick={() => navigate('/hotel-admin')}
         className="mb-6 flex items-center text-indigo-600 hover:text-indigo-800 transition font-medium bg-transparent border-none cursor-pointer"
       >
-        <span className="mr-2">←</span> Back to Dashboard
+        <span className="mr-2"><ArrowLeft size={16} className="inline-block" /></span> Back to Dashboard
       </button>
 
       <div className="flex justify-between items-end mb-8 bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
@@ -214,7 +232,7 @@ function ManageRooms() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {categories.length === 0 ? (
           <div className="col-span-full bg-slate-50 rounded-2xl p-12 border-2 border-dashed border-slate-200 text-center">
-            <div className="text-5xl mb-4">🛏️</div>
+            <div className="flex justify-center mb-4"><Bed size={48} className="text-slate-300" /></div>
             <h3 className="text-lg font-semibold text-slate-800 mb-2">No Room Categories</h3>
             <p className="text-slate-500">Create your first room category to start accepting bookings.</p>
           </div>
@@ -236,7 +254,7 @@ function ManageRooms() {
                   <div>
                     <h3 className="text-lg font-bold text-slate-800 mb-1">{c.name}</h3>
                     <div className="flex items-center text-slate-500 text-sm gap-4">
-                      <span>👥 Up to {c.capacity} Guests</span>
+                      <span className="flex items-center gap-1"><Users size={16} /> Up to {c.capacity} Guests</span>
                     </div>
                   </div>
                   <div className="text-right">
@@ -266,7 +284,7 @@ function ManageRooms() {
                     Edit Details
                   </button>
                   <button 
-                    onClick={() => handleDelete(c.id)}
+                    onClick={() => handleDeleteClick(c.id)}
                     className="flex-none bg-red-50 hover:bg-red-100 text-red-600 px-4 py-2 rounded-lg text-sm font-semibold transition border border-red-100 cursor-pointer"
                   >
                     Delete
@@ -318,7 +336,7 @@ function ManageRooms() {
                             className="p-2 rounded-full bg-white text-red-500 hover:bg-red-500 hover:text-white transition shadow-sm cursor-pointer border-none"
                             title="Remove Image"
                           >
-                            🗑️
+                            <Trash2 size={16} />
                           </button>
                         </div>
                       </div>
@@ -348,6 +366,17 @@ function ManageRooms() {
           </div>
         </div>
       )}
+
+      <ConfirmationDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title="Delete Room Category"
+        description="Are you sure you want to delete this room category? This action cannot be undone."
+        confirmText="Delete Category"
+        cancelText="Cancel"
+        onConfirm={confirmDelete}
+        loading={deleteDialogData.loading}
+      />
     </div>
   )
 }

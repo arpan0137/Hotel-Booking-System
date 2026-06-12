@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { toast } from 'sonner'
 import PasswordInput from '../components/PasswordInput'
 
 function RegisterHotelAdmin() {
@@ -7,17 +8,13 @@ function RegisterHotelAdmin() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setError('')
-    setSuccess('')
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match.')
+      toast.error('Passwords do not match.')
       return
     }
 
@@ -31,17 +28,17 @@ function RegisterHotelAdmin() {
       const data = await res.json()
 
       if (!res.ok) {
-        setError(data.message || 'Registration failed.')
+        toast.error(data.message || 'Registration failed.')
         return
       }
 
-      setSuccess(data.message)
+      toast.success(data.message || 'Registration submitted for approval!')
       setName('')
       setEmail('')
       setPassword('')
       setConfirmPassword('')
     } catch {
-      setError('Could not connect to server.')
+      toast.error('Could not connect to server.')
     } finally {
       setLoading(false)
     }
@@ -52,9 +49,6 @@ function RegisterHotelAdmin() {
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 w-full max-w-md">
         <h1 className="text-2xl font-bold text-gray-900 mb-1">List Your Property</h1>
         <p className="text-gray-500 text-sm mb-8">Register as a hotel admin to manage your hotels</p>
-
-        {error && <p className="text-red-500 text-sm mb-4 bg-red-50 p-3 rounded-lg">{error}</p>}
-        {success && <p className="text-green-700 text-sm mb-4 bg-green-50 p-3 rounded-lg">{success}</p>}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div>

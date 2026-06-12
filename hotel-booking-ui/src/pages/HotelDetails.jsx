@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
+import { toast } from 'sonner'
 import { useParams, useNavigate } from 'react-router-dom'
+import { Shield, ChevronLeft, ChevronRight, CheckCircle2, Users, Bed, Star, MapPin, CalendarDays, ArrowLeft } from 'lucide-react'
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 
@@ -22,7 +24,6 @@ function HotelDetails() {
   const [endDate, setEndDate] = useState(null)
   const [rooms, setRooms] = useState(1)
   const [bookingLoading, setBookingLoading] = useState(false)
-  const [bookingMessage, setBookingMessage] = useState('')
 
   const onChange = (dates) => {
     const [start, end] = dates;
@@ -62,18 +63,19 @@ function HotelDetails() {
   };
 
   const handleBooking = async () => {
-    if (!startDate || !endDate) {
-      setBookingMessage('Please select check-in and check-out dates.');
-      return;
-    }
     const token = localStorage.getItem('token');
     if (!token) {
-      setBookingMessage('Please login to secure your booking.');
+      toast.error('Please login to secure your booking.');
+      navigate('/login');
+      return;
+    }
+
+    if (!startDate || !endDate) {
+      toast.error('Please select check-in and check-out dates.');
       return;
     }
 
     setBookingLoading(true);
-    setBookingMessage('');
 
     try {
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/bookings`, {
@@ -94,17 +96,17 @@ function HotelDetails() {
       const bookingData = await res.json().catch(() => ({}));
       
       if (!res.ok) {
-        setBookingMessage(bookingData.message || 'Failed to create booking.');
+        toast.error(bookingData.message || 'Failed to create booking.');
         setBookingLoading(false);
         return;
       }
 
-      setBookingMessage('Booking created! Initiating payment...');
+      toast.info('Booking created! Initiating payment...');
       
       // Load Razorpay
       const resScript = await loadRazorpayScript();
       if (!resScript) {
-        setBookingMessage('Razorpay SDK failed to load. Are you online?');
+        toast.error('Razorpay SDK failed to load. Are you online?');
         setBookingLoading(false);
         return;
       }
@@ -121,7 +123,7 @@ function HotelDetails() {
 
       const orderData = await orderRes.json();
       if (!orderRes.ok) {
-        setBookingMessage(orderData.message || 'Failed to initialize payment.');
+        toast.error(orderData.message || 'Failed to initialize payment.');
         setBookingLoading(false);
         return;
       }
@@ -135,7 +137,7 @@ function HotelDetails() {
         description: `Booking at ${orderData.hotelName}`,
         order_id: orderData.orderId,
         handler: async function (response) {
-          setBookingMessage('Verifying payment...');
+          toast.info('Verifying payment...');
           const verifyRes = await fetch(`${import.meta.env.VITE_API_URL}/api/payments/verify`, {
             method: 'POST',
             headers: {
@@ -150,10 +152,10 @@ function HotelDetails() {
           });
 
           if (verifyRes.ok) {
-            setBookingMessage('Payment successful! Redirecting...');
+            toast.success('Payment successful! Redirecting...');
             setTimeout(() => navigate('/bookings'), 2000);
           } else {
-            setBookingMessage('Payment verification failed.');
+            toast.error('Payment verification failed.');
             setBookingLoading(false);
           }
         },
@@ -169,14 +171,14 @@ function HotelDetails() {
 
       const paymentObject = new window.Razorpay(options);
       paymentObject.on('payment.failed', function (response) {
-        setBookingMessage(`Payment failed: ${response.error.description}`);
+        toast.error(`Payment failed: ${response.error.description}`);
         setBookingLoading(false);
       });
       
       paymentObject.open();
 
     } catch (err) {
-      setBookingMessage('An error occurred. Please try again.');
+      toast.error('An error occurred. Please try again.');
       setBookingLoading(false);
     }
   }
@@ -248,7 +250,7 @@ function HotelDetails() {
     e.preventDefault()
     const token = localStorage.getItem('token')
     if (!token) {
-      alert('Please login to leave a review')
+      toast.error('Please login to leave a review')
       return
     }
 
@@ -276,10 +278,10 @@ function HotelDetails() {
         const hotelData = await hotelRes.json()
         setHotel(hotelData)
       } else {
-        alert('Failed to submit review')
+        toast.error('Failed to submit review')
       }
     } catch (err) {
-      alert('Error submitting review')
+      toast.error('Error submitting review')
     } finally {
       setSubmitting(false)
     }
@@ -317,7 +319,7 @@ function HotelDetails() {
         onClick={() => navigate(-1)}
         className="group flex items-center gap-2 text-sm font-bold text-gray-400 hover:text-indigo-400 mb-10 transition-colors cursor-pointer bg-transparent border-none p-0"
       >
-        <span className="w-8 h-8 rounded-full border border-gray-100 flex items-center justify-center group-hover:border-indigo-400">←</span>
+        <span className="w-8 h-8 rounded-full border border-gray-100 flex items-center justify-center group-hover:border-indigo-400"><ArrowLeft size={16} /></span>
         Back to Explore
       </button>
 
@@ -341,14 +343,14 @@ function HotelDetails() {
                   onClick={handlePrev}
                   className="absolute left-6 top-1/2 -translate-y-1/2 w-12 h-12 glass hover:bg-white flex items-center justify-center rounded-2xl shadow-xl transition-all opacity-0 group-hover:opacity-100 cursor-pointer border-none"
                 >
-                  <span className="text-gray-900 font-bold">❮</span>
+                  <ChevronLeft className="text-gray-900" size={24} />
                 </button>
                 <button 
                   type="button"
                   onClick={handleNext}
                   className="absolute right-6 top-1/2 -translate-y-1/2 w-12 h-12 glass hover:bg-white flex items-center justify-center rounded-2xl shadow-xl transition-all opacity-0 group-hover:opacity-100 cursor-pointer border-none"
                 >
-                  <span className="text-gray-900 font-bold">❯</span>
+                  <ChevronRight className="text-gray-900" size={24} />
                 </button>
               </>
             )}
@@ -384,7 +386,7 @@ function HotelDetails() {
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                 {hotel.amenities?.map((a) => (
                   <div key={a} className="flex items-center gap-3 px-6 py-4 bg-white border border-gray-100 rounded-2xl shadow-sm">
-                    <span className="text-indigo-600">✦</span>
+                    <CheckCircle2 size={16} className="text-indigo-600" />
                     <span className="text-sm font-semibold text-gray-700">{a}</span>
                   </div>
                 ))}
@@ -411,8 +413,8 @@ function HotelDetails() {
                       </div>
                       <div className="text-indigo-600 font-bold text-2xl mb-4">₹{c.pricePerNight} <span className="text-sm text-gray-400 font-normal">/ night</span></div>
                       <div className="flex gap-4 text-gray-500 text-sm mb-5 font-medium">
-                        <span className="flex items-center gap-1">👥 Up to {c.capacity}</span>
-                        <span className="flex items-center gap-1">🛏️ {c.totalRooms} Rooms</span>
+                        <span className="flex items-center gap-1"><Users size={16} /> Up to {c.capacity}</span>
+                        <span className="flex items-center gap-1"><Bed size={16} /> {c.totalRooms} Rooms</span>
                       </div>
                       {c.amenities && c.amenities.length > 0 && (
                         <div className="flex flex-wrap gap-2 pt-4 border-t border-gray-50">
@@ -440,7 +442,7 @@ function HotelDetails() {
               </div>
               <div className="flex items-center gap-3 bg-indigo-50 px-6 py-3 rounded-2xl">
                 <span className="text-2xl font-bold text-indigo-600">{hotel.rating.toFixed(1)}</span>
-                <span className="text-indigo-400">★</span>
+                <Star size={20} className="text-indigo-400 fill-indigo-400" />
               </div>
             </div>
 
@@ -457,7 +459,7 @@ function HotelDetails() {
                       star <= newRating ? 'text-yellow-400' : 'text-gray-200'
                     }`}
                   >
-                    ★
+                    <Star size={24} className={star <= newRating ? 'fill-yellow-400' : ''} />
                   </button>
                 ))}
               </div>
@@ -497,7 +499,7 @@ function HotelDetails() {
                         </div>
                       </div>
                       <div className="flex text-yellow-400 text-xs">
-                        {[...Array(review.rating)].map((_, i) => <span key={i}>★</span>)}
+                        {[...Array(review.rating)].map((_, i) => <Star key={i} size={12} className="fill-yellow-400" />)}
                       </div>
                     </div>
                     <p className="text-gray-600 text-sm leading-relaxed">{review.comment}</p>
@@ -516,14 +518,14 @@ function HotelDetails() {
                 Verified Property
               </span>
               <div className="flex items-center gap-1 bg-yellow-50 px-3 py-1 rounded-lg">
-                <span className="text-yellow-500">⭐</span>
+                <Star size={14} className="text-yellow-500 fill-yellow-500" />
                 <span className="text-gray-900 font-bold text-sm">{hotel.rating.toFixed(1)}</span>
               </div>
             </div>
 
             <h1 className="text-3xl font-bold text-gray-900 mb-2 leading-tight">{hotel.name}</h1>
             <p className="text-gray-500 text-sm mb-10 flex items-center gap-1 font-medium">
-              <span className="text-indigo-400">📍</span> {hotel.location}
+              <MapPin size={16} className="text-indigo-400" /> {hotel.location}
             </p>
 
             <div className="pt-8 border-t border-white/20">
@@ -563,7 +565,14 @@ function HotelDetails() {
                 )}
                 <div className="flex flex-col gap-2">
                   <label className="text-xs font-bold text-gray-500 uppercase tracking-widest cursor-pointer">Stay Dates (Range)</label>
-                  <div className="relative group">
+                  <div className="relative group" onClickCapture={(e) => {
+                    if (!localStorage.getItem('token')) {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      toast.error('Please login to check availability and book.');
+                      navigate('/login');
+                    }
+                  }}>
                     <DatePicker
                       selected={startDate}
                       onChange={onChange}
@@ -579,7 +588,7 @@ function HotelDetails() {
                       popperPlacement="bottom"
                       monthsShown={1}
                     />
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-indigo-400 pointer-events-none">📅</span>
+                    <CalendarDays size={18} className="absolute right-4 top-1/2 -translate-y-1/2 text-indigo-400 pointer-events-none" />
                   </div>
                 </div>
 
@@ -604,28 +613,24 @@ function HotelDetails() {
                 </div>
               </div>
 
-              <div className="mb-6 p-4 bg-gray-50 rounded-2xl border border-gray-100 text-sm">
-                <h4 className="font-bold text-gray-900 mb-2 flex items-center gap-2">
-                  <span>🛡️</span> Cancellation Policy
-                </h4>
-                <p className="text-gray-600">
-                  {hotel.cancellationType === 'Free24H' && "Free cancellation up to 24 hours before check-in. Non-refundable thereafter."}
-                  {hotel.cancellationType === 'Partial50' && "50% refund anytime before check-in."}
-                  {hotel.cancellationType === 'NonRefundable' && "Non-refundable. You will not receive a refund if you cancel."}
-                  {hotel.cancellationType === 'Custom' && (hotel.customPolicyDescription || `Custom Policy: Free cancellation up to ${hotel.customFreeCancellationDays} days before check-in, else ${hotel.customPartialRefundPercentage}% refund.`)}
-                </p>
-              </div>
+              {hotel.cancellationType && hotel.cancellationType !== 'None' && (
+                <div className="mb-6 p-4 bg-gray-50 rounded-2xl border border-gray-100 text-sm">
+                  <h4 className="font-bold text-gray-900 mb-2 flex items-center gap-2">
+                    <Shield size={16} className="text-gray-700" /> Cancellation Policy
+                  </h4>
+                  <p className="text-gray-600">
+                    {hotel.cancellationType === 'Free24H' && "Free cancellation up to 24 hours before check-in. Non-refundable thereafter."}
+                    {hotel.cancellationType === 'Partial50' && "50% refund anytime before check-in."}
+                    {hotel.cancellationType === 'NonRefundable' && "Non-refundable. You will not receive a refund if you cancel."}
+                    {hotel.cancellationType === 'Custom' && (hotel.customPolicyDescription || `Custom Policy: Free cancellation up to ${hotel.customFreeCancellationDays} days before check-in, else ${hotel.customPartialRefundPercentage}% refund.`)}
+                  </p>
+                </div>
+              )}
 
               {calculateTotal() > 0 && (
                 <div className="mb-6 p-4 bg-indigo-50 rounded-2xl flex justify-between items-center border border-indigo-100">
                   <span className="text-indigo-900 font-semibold">Total Price</span>
                   <span className="text-indigo-700 font-bold text-xl">₹{calculateTotal().toLocaleString()}</span>
-                </div>
-              )}
-
-              {bookingMessage && (
-                <div className={`mb-6 p-4 rounded-xl text-sm font-semibold border ${bookingMessage.includes('success') ? 'bg-green-50 text-green-600 border-green-200' : 'bg-red-50 text-red-600 border-red-200'}`}>
-                  {bookingMessage}
                 </div>
               )}
 

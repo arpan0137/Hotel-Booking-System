@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { MapPin, CalendarDays, Bed, Search, X, ChevronLeft, ChevronRight, Map } from 'lucide-react'
 import HotelCard from '../components/HotelCard'
 import CustomSelect from '../components/CustomSelect'
 import DatePicker from "react-datepicker";
@@ -183,7 +184,7 @@ function Home() {
             <label className="flex-[1.5] flex flex-col items-start px-6 py-2 bg-white/5 rounded-3xl border border-white/10 focus-within:border-indigo-500/50 transition-all group cursor-text">
               <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-1 group-focus-within:text-indigo-300">Location</span>
               <div className="flex items-center w-full gap-3 h-8">
-                <span className="text-indigo-400 text-lg">📍</span>
+                <MapPin size={16} className="text-indigo-400 shrink-0" />
                 <input
                   type="text"
                   placeholder="Where are you going?"
@@ -226,7 +227,7 @@ function Home() {
                     },
                   ]}
                 />
-                <span className="text-indigo-400 group-hover:scale-110 transition-transform pointer-events-none">📅</span>
+                <CalendarDays size={16} className="text-indigo-400 group-hover:scale-110 transition-transform pointer-events-none shrink-0" />
               </div>
             </label>
             
@@ -234,7 +235,7 @@ function Home() {
             <label className="flex-1 flex flex-col items-start px-6 py-2 bg-white/5 rounded-3xl border border-white/10 focus-within:border-indigo-500/50 transition-all group cursor-text">
               <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-1 group-focus-within:text-indigo-300">Rooms</span>
               <div className="flex items-center w-full gap-3 h-8">
-                <span className="text-indigo-400 text-lg">🏨</span>
+                <Bed size={16} className="text-indigo-400 shrink-0" />
                 <input
                   type="number"
                   min="1"
@@ -249,9 +250,9 @@ function Home() {
             <button
               onClick={handleInitialSearch}
               disabled={loading}
-              className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-800 text-white font-bold px-12 rounded-3xl transition-all shadow-lg shadow-indigo-600/30 active:scale-95 cursor-pointer border-none py-4 md:py-0"
+              className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-800 text-white font-bold px-12 rounded-3xl transition-all shadow-lg shadow-indigo-600/30 active:scale-95 cursor-pointer border-none py-4 md:py-0 flex items-center gap-2"
             >
-              {loading ? 'Searching...' : 'Explore'}
+              {loading ? 'Searching...' : (<><Search size={16}/> Explore</>)}
             </button>
           </div>
         </div>
@@ -266,7 +267,9 @@ function Home() {
         <section className="max-w-6xl mx-auto px-6 mt-12 scroll-mt-24 relative z-10" id="results">
           <div className="glass rounded-[2rem] p-6 flex flex-wrap gap-4 items-center shadow-xl border border-white/40">
             <div className="flex items-center gap-2 mr-4">
-              <span className="w-8 h-8 bg-indigo-100 text-indigo-600 rounded-lg flex items-center justify-center text-xs">🔍</span>
+              <span className="w-8 h-8 bg-indigo-100 text-indigo-600 rounded-lg flex items-center justify-center">
+                <Search size={14} />
+              </span>
               <span className="text-sm font-bold text-gray-800 uppercase tracking-wider">Refine</span>
             </div>
 
@@ -344,7 +347,7 @@ function Home() {
 
         {!loading && searched && hotels.length === 0 && !error && (
           <div className="text-center py-20">
-            <div className="text-6xl mb-4">🏜️</div>
+            <div className="flex justify-center mb-4"><Map size={64} className="text-gray-300" /></div>
             <h3 className="text-xl font-bold text-gray-800 mb-2">No properties found</h3>
             <p className="text-gray-500">Try adjusting your filters or searching for a different city.</p>
             <button onClick={clearSearch} className="mt-6 text-indigo-600 font-bold hover:underline cursor-pointer bg-transparent border-none">
@@ -361,9 +364,9 @@ function Home() {
                 <button
                   key={city}
                   onClick={() => handleSearchByCity(city)}
-                  className="px-6 py-3 bg-white border border-gray-100 rounded-2xl text-sm font-semibold text-gray-700 hover:border-indigo-400 hover:text-indigo-600 hover:shadow-md transition-all cursor-pointer"
+                  className="px-6 py-3 bg-white border border-gray-100 rounded-2xl text-sm font-semibold text-gray-700 hover:border-indigo-400 hover:text-indigo-600 hover:shadow-md transition-all cursor-pointer flex items-center gap-2"
                 >
-                  📍 {city}
+                  <MapPin size={13} className="text-indigo-400" />{city}
                 </button>
               ))}
             </div>
@@ -379,7 +382,7 @@ function Home() {
               onClick={clearSearch}
               className="text-sm text-gray-400 hover:text-red-500 font-medium cursor-pointer bg-transparent border-none flex items-center gap-1 transition-colors"
             >
-              <span>✕</span> Clear Search
+              <X size={14}/> Clear Search
             </button>
           </div>
         )}
@@ -406,7 +409,7 @@ function Home() {
               onClick={() => setPage(p => p - 1)}
               className="w-10 h-10 rounded-xl border border-gray-200 flex items-center justify-center hover:border-indigo-500 hover:text-indigo-600 disabled:opacity-30 transition-all cursor-pointer bg-white"
             >
-              ←
+              <ChevronLeft size={16} />
             </button>
             
             {[...Array(totalPages)].map((_, i) => (
@@ -428,7 +431,7 @@ function Home() {
               onClick={() => setPage(p => p + 1)}
               className="w-10 h-10 rounded-xl border border-gray-200 flex items-center justify-center hover:border-indigo-500 hover:text-indigo-600 disabled:opacity-30 transition-all cursor-pointer bg-white"
             >
-              →
+              <ChevronRight size={16} />
             </button>
           </div>
         )}

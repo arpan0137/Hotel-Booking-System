@@ -1,19 +1,18 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { toast } from 'sonner'
 import PasswordInput from '../components/PasswordInput'
 
 function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const { login } = useAuth()
   const navigate = useNavigate()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setError('')
     setLoading(true)
 
     try {
@@ -25,14 +24,15 @@ function Login() {
       const data = await res.json()
 
       if (!res.ok) {
-        setError(data.message || 'Login failed.')
+        toast.error(data.message || 'Login failed.')
         return
       }
 
       login(data.token, { name: data.name, email: data.email, role: data.role })
+      toast.success(`Welcome back, ${data.name}!`)
       navigate('/')
     } catch {
-      setError('Could not connect to server.')
+      toast.error('Could not connect to server.')
     } finally {
       setLoading(false)
     }
@@ -43,8 +43,6 @@ function Login() {
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 w-full max-w-md">
         <h1 className="text-2xl font-bold text-gray-900 mb-1">Welcome back</h1>
         <p className="text-gray-500 text-sm mb-8">Login to your account</p>
-
-        {error && <p className="text-red-500 text-sm mb-4 bg-red-50 p-3 rounded-lg">{error}</p>}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div>
