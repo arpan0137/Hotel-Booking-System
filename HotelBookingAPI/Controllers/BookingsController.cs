@@ -31,31 +31,65 @@ public class BookingsController : ControllerBase
         if (hotel == null)
             return NotFound("Hotel not found.");
 
+        var roomCategory = await _context.RoomCategories.FindAsync(request.RoomCategoryId);
+        if (roomCategory == null)
+            return NotFound("Room category not found.");
+
+        if (roomCategory.HotelId != request.HotelId)
+            return BadRequest(new { message = "Invalid hotel for this room category." });
+
         if (request.CheckInDate.Date < DateTime.UtcNow.Date || request.CheckInDate >= request.CheckOutDate)
             return BadRequest(new { message = "Invalid check-in or check-out dates." });
 
         if (request.NumberOfRooms <= 0)
             return BadRequest(new { message = "Please select at least one room." });
 
-        // Check availability
-        var overlappingBookingsRooms = await _context.Bookings
-            .Where(b => b.HotelId == request.HotelId &&
-                        b.Status != "Cancelled" &&
-                        b.CheckInDate < request.CheckOutDate &&
-                        b.CheckOutDate > request.CheckInDate)
-            .SumAsync(b => b.NumberOfRooms);
+        var days = (request.CheckOutDate - request.CheckInDate).Days;
 
-        if (overlappingBookingsRooms + request.NumberOfRooms > hotel.AvailableRooms)
+        // Date-based availability check
+        for (int i = 0; i < days; i++)
         {
-            return BadRequest(new { message = "Not enough rooms available for the selected dates." });
+            var date = request.CheckInDate.AddDays(i).Date;
+            var dailyInv = await _context.DailyRoomInventories
+                .FirstOrDefaultAsync(d => d.RoomCategoryId == request.RoomCategoryId && d.Date.Date == date);
+                
+            int availableRooms = dailyInv != null ? dailyInv.AvailableRooms : roomCategory.TotalRooms;
+            
+            if (availableRooms < request.NumberOfRooms)
+            {
+                return BadRequest(new { message = $"Not enough rooms available on {date:MMM dd, yyyy}." });
+            }
         }
 
-        var days = (request.CheckOutDate - request.CheckInDate).Days;
-        var totalPrice = days * hotel.PricePerNight * request.NumberOfRooms;
+        // Deduct inventory
+        for (int i = 0; i < days; i++)
+        {
+            var date = request.CheckInDate.AddDays(i).Date;
+            var dailyInv = await _context.DailyRoomInventories
+                .FirstOrDefaultAsync(d => d.RoomCategoryId == request.RoomCategoryId && d.Date.Date == date);
+                
+            if (dailyInv == null)
+            {
+                dailyInv = new DailyRoomInventory
+                {
+                    RoomCategoryId = request.RoomCategoryId,
+                    Date = date,
+                    AvailableRooms = roomCategory.TotalRooms - request.NumberOfRooms
+                };
+                _context.DailyRoomInventories.Add(dailyInv);
+            }
+            else
+            {
+                dailyInv.AvailableRooms -= request.NumberOfRooms;
+            }
+        }
+
+        var totalPrice = days * roomCategory.PricePerNight * request.NumberOfRooms;
 
         var booking = new Booking
         {
             HotelId = request.HotelId,
+            RoomCategoryId = request.RoomCategoryId,
             UserId = userId,
             CheckInDate = request.CheckInDate,
             CheckOutDate = request.CheckOutDate,
@@ -80,6 +114,7 @@ public class BookingsController : ControllerBase
 
         var bookings = await _context.Bookings
             .Include(b => b.Hotel)
+            .Include(b => b.RoomCategory)
             .Where(b => b.UserId == userId)
             .OrderByDescending(b => b.CreatedAt)
             .Select(b => new BookingResponseDto
@@ -87,6 +122,8 @@ public class BookingsController : ControllerBase
                 Id = b.Id,
                 HotelId = b.HotelId,
                 HotelName = b.Hotel!.Name,
+                RoomCategoryId = b.RoomCategoryId,
+                RoomCategoryName = b.RoomCategory != null ? b.RoomCategory.Name : "Standard Room",
                 Location = b.Hotel.Location,
                 UserId = b.UserId,
                 UserName = b.User!.Name,
@@ -123,6 +160,7 @@ public class BookingsController : ControllerBase
         var bookings = await _context.Bookings
             .Include(b => b.User)
             .Include(b => b.Hotel)
+            .Include(b => b.RoomCategory)
             .Where(b => b.HotelId == hotelId)
             .OrderByDescending(b => b.CreatedAt)
             .Select(b => new BookingResponseDto
@@ -130,6 +168,8 @@ public class BookingsController : ControllerBase
                 Id = b.Id,
                 HotelId = b.HotelId,
                 HotelName = b.Hotel!.Name,
+                RoomCategoryId = b.RoomCategoryId,
+                RoomCategoryName = b.RoomCategory != null ? b.RoomCategory.Name : "Standard Room",
                 Location = b.Hotel.Location,
                 UserId = b.UserId,
                 UserName = b.User!.Name,
@@ -167,6 +207,22 @@ public class BookingsController : ControllerBase
         if (!validStatuses.Contains(dto.Status))
         {
             return BadRequest("Invalid status");
+        }
+
+        if (dto.Status == "Cancelled" && booking.Status != "Cancelled" && booking.RoomCategoryId.HasValue)
+        {
+            var days = (booking.CheckOutDate - booking.CheckInDate).Days;
+            for (int i = 0; i < days; i++)
+            {
+                var date = booking.CheckInDate.AddDays(i).Date;
+                var dailyInv = await _context.DailyRoomInventories
+                    .FirstOrDefaultAsync(d => d.RoomCategoryId == booking.RoomCategoryId.Value && d.Date.Date == date);
+                    
+                if (dailyInv != null)
+                {
+                    dailyInv.AvailableRooms += booking.NumberOfRooms;
+                }
+            }
         }
 
         booking.Status = dto.Status;

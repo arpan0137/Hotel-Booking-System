@@ -49,6 +49,9 @@ namespace HotelBookingAPI.Migrations
                     b.Property<string>("RazorpayPaymentId")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<Guid?>("RoomCategoryId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -63,9 +66,33 @@ namespace HotelBookingAPI.Migrations
 
                     b.HasIndex("HotelId");
 
+                    b.HasIndex("RoomCategoryId");
+
                     b.HasIndex("UserId");
 
                     b.ToTable("Bookings");
+                });
+
+            modelBuilder.Entity("HotelBookingAPI.Models.DailyRoomInventory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AvailableRooms")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("RoomCategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomCategoryId");
+
+                    b.ToTable("DailyRoomInventories");
                 });
 
             modelBuilder.Entity("HotelBookingAPI.Models.Hotel", b =>
@@ -181,6 +208,72 @@ namespace HotelBookingAPI.Migrations
                     b.ToTable("Reviews");
                 });
 
+            modelBuilder.Entity("HotelBookingAPI.Models.RoomCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Amenities")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("HotelId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("PricePerNight")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("TotalRooms")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HotelId");
+
+                    b.ToTable("RoomCategories");
+                });
+
+            modelBuilder.Entity("HotelBookingAPI.Models.RoomImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PublicId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("RoomCategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomCategoryId");
+
+                    b.ToTable("RoomImages");
+                });
+
             modelBuilder.Entity("HotelBookingAPI.Models.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -220,7 +313,7 @@ namespace HotelBookingAPI.Migrations
                             Id = new Guid("70c2cb13-0e31-45c0-b1f4-166af8c13dd6"),
                             Email = "admin@hotelbooking.com",
                             Name = "Super Admin",
-                            PasswordHash = "$2a$11$GGumIWgBj8jGOvJyoCPU1uISqVlamnOnYczuLXhq6j5/q4zl5Tj8.",
+                            PasswordHash = "$2a$11$oFwWzvEfH9CZ9BtPTPJUbuqsDk4bMqKDN4cArtXSyL8dOr6kLWHZq",
                             Role = "super_admin",
                             Status = "approved"
                         });
@@ -234,6 +327,10 @@ namespace HotelBookingAPI.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("HotelBookingAPI.Models.RoomCategory", "RoomCategory")
+                        .WithMany()
+                        .HasForeignKey("RoomCategoryId");
+
                     b.HasOne("HotelBookingAPI.Models.User", "User")
                         .WithMany("Bookings")
                         .HasForeignKey("UserId")
@@ -242,7 +339,20 @@ namespace HotelBookingAPI.Migrations
 
                     b.Navigation("Hotel");
 
+                    b.Navigation("RoomCategory");
+
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("HotelBookingAPI.Models.DailyRoomInventory", b =>
+                {
+                    b.HasOne("HotelBookingAPI.Models.RoomCategory", "RoomCategory")
+                        .WithMany()
+                        .HasForeignKey("RoomCategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RoomCategory");
                 });
 
             modelBuilder.Entity("HotelBookingAPI.Models.Hotel", b =>
@@ -285,6 +395,28 @@ namespace HotelBookingAPI.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("HotelBookingAPI.Models.RoomCategory", b =>
+                {
+                    b.HasOne("HotelBookingAPI.Models.Hotel", "Hotel")
+                        .WithMany("RoomCategories")
+                        .HasForeignKey("HotelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Hotel");
+                });
+
+            modelBuilder.Entity("HotelBookingAPI.Models.RoomImage", b =>
+                {
+                    b.HasOne("HotelBookingAPI.Models.RoomCategory", "RoomCategory")
+                        .WithMany("Images")
+                        .HasForeignKey("RoomCategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RoomCategory");
+                });
+
             modelBuilder.Entity("HotelBookingAPI.Models.Hotel", b =>
                 {
                     b.Navigation("Bookings");
@@ -292,6 +424,13 @@ namespace HotelBookingAPI.Migrations
                     b.Navigation("Images");
 
                     b.Navigation("Reviews");
+
+                    b.Navigation("RoomCategories");
+                });
+
+            modelBuilder.Entity("HotelBookingAPI.Models.RoomCategory", b =>
+                {
+                    b.Navigation("Images");
                 });
 
             modelBuilder.Entity("HotelBookingAPI.Models.User", b =>

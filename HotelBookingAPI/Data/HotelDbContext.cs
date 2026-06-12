@@ -12,6 +12,9 @@ public class HotelDbContext : DbContext
     public DbSet<HotelImage> HotelImages => Set<HotelImage>();
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<Booking> Bookings => Set<Booking>();
+    public DbSet<RoomCategory> RoomCategories => Set<RoomCategory>();
+    public DbSet<RoomImage> RoomImages => Set<RoomImage>();
+    public DbSet<DailyRoomInventory> DailyRoomInventories => Set<DailyRoomInventory>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -61,6 +64,22 @@ public class HotelDbContext : DbContext
             .HasOne(b => b.User)
             .WithMany(u => u.Bookings)
             .HasForeignKey(b => b.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<RoomCategory>()
+            .Property(r => r.PricePerNight)
+            .HasColumnType("decimal(18,2)");
+
+        modelBuilder.Entity<RoomCategory>()
+            .HasOne(r => r.Hotel)
+            .WithMany(h => h.RoomCategories)
+            .HasForeignKey(r => r.HotelId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<RoomCategory>()
+            .HasMany(r => r.Images)
+            .WithOne(i => i.RoomCategory)
+            .HasForeignKey(i => i.RoomCategoryId)
             .OnDelete(DeleteBehavior.Cascade);
 
         // Seed Super Admin (password: Admin@123)

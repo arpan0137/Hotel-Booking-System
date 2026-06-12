@@ -23,4 +23,5 @@ public class Hotel
     public List<HotelImage> Images { get; set; } = new();
     public List<Review> Reviews { get; set; } = new();
     public List<Booking> Bookings { get; set; } = new();
+    public List<RoomCategory> RoomCategories { get; set; } = new();
 }

@@ -10,6 +10,9 @@ public class Booking
     public Guid UserId { get; set; }
     public User? User { get; set; }
 
+    public Guid? RoomCategoryId { get; set; }
+    public RoomCategory? RoomCategory { get; set; }
+
     public DateTime CheckInDate { get; set; }
     public DateTime CheckOutDate { get; set; }
     

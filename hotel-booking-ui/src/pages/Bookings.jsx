@@ -58,7 +58,8 @@ function Bookings() {
             <div key={b.id} className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-indigo-200 transition-colors">
               <div>
                 <h2 className="font-bold text-gray-900 text-lg mb-1">{b.hotelName}</h2>
-                <p className="text-sm text-gray-500 mb-4">📍 {b.location}</p>
+                <p className="text-sm text-gray-500 mb-2">📍 {b.location}</p>
+                <p className="text-xs font-semibold text-indigo-600 mb-4 bg-indigo-50 px-2 py-1 rounded w-fit">{b.roomCategoryName}</p>
                 <div className="flex items-center gap-4 text-sm text-gray-600 bg-gray-50 px-4 py-2 rounded-xl w-fit">
                   <span><strong>In:</strong> {new Date(b.checkInDate).toLocaleDateString()}</span>
                   <span>→</span>

@@ -11,6 +11,8 @@ function HotelDetails() {
   const [error, setError] = useState('')
   const [activeImage, setActiveImage] = useState('')
   const [reviews, setReviews] = useState([])
+  const [roomCategories, setRoomCategories] = useState([])
+  const [selectedCategoryId, setSelectedCategoryId] = useState('')
   const [newRating, setNewRating] = useState(5)
   const [newComment, setNewComment] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -32,7 +34,14 @@ function HotelDetails() {
     if (!startDate || !endDate || !hotel || !rooms) return 0;
     const days = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
     if (days <= 0) return 0;
-    return days * hotel.pricePerNight * parseInt(rooms);
+    
+    let price = hotel.pricePerNight;
+    if (selectedCategoryId) {
+      const category = roomCategories.find(c => c.id === selectedCategoryId);
+      if (category) price = category.pricePerNight;
+    }
+
+    return days * price * parseInt(rooms);
   }
 
   const loadRazorpayScript = () => {
@@ -75,6 +84,7 @@ function HotelDetails() {
         },
         body: JSON.stringify({
           hotelId: id,
+          roomCategoryId: selectedCategoryId,
           checkInDate: formatLocalDate(startDate),
           checkOutDate: formatLocalDate(endDate),
           numberOfRooms: rooms
@@ -183,6 +193,21 @@ function HotelDetails() {
     }
   }
 
+  const fetchRoomCategories = async () => {
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/RoomCategories/Hotel/${id}`)
+      if (res.ok) {
+        const data = await res.json()
+        setRoomCategories(data.data)
+        if (data.data.length > 0) {
+          setSelectedCategoryId(data.data[0].id)
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching room categories:', err)
+    }
+  }
+
   useEffect(() => {
     // Scroll to top when page loads
     window.scrollTo(0, 0);
@@ -202,6 +227,7 @@ function HotelDetails() {
     }
     fetchHotel()
     fetchReviews()
+    fetchRoomCategories()
   }, [id])
 
   const handleNext = () => {
@@ -364,6 +390,45 @@ function HotelDetails() {
                 ))}
               </div>
             </div>
+            
+            {roomCategories.length > 0 && (
+              <div className="pt-8">
+                <h2 className="text-2xl font-bold text-gray-900 mb-6">Available Room Types</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {roomCategories.map(c => (
+                    <div 
+                      key={c.id} 
+                      className={`border-2 ${selectedCategoryId === c.id ? 'border-indigo-500 ring-4 ring-indigo-500/10' : 'border-gray-100 hover:border-indigo-200'} rounded-3xl p-6 bg-white shadow-sm cursor-pointer transition-all`} 
+                      onClick={() => setSelectedCategoryId(c.id)}
+                    >
+                      {c.images && c.images.length > 0 ? (
+                        <img src={c.images[0].imageUrl} alt={c.name} className="w-full h-48 object-cover rounded-2xl mb-5 shadow-sm" />
+                      ) : (
+                        <div className="w-full h-48 bg-gray-50 flex items-center justify-center rounded-2xl mb-5 text-gray-400">No Image</div>
+                      )}
+                      <div className="flex justify-between items-start mb-2">
+                        <h3 className="text-xl font-bold text-gray-900">{c.name}</h3>
+                      </div>
+                      <div className="text-indigo-600 font-bold text-2xl mb-4">₹{c.pricePerNight} <span className="text-sm text-gray-400 font-normal">/ night</span></div>
+                      <div className="flex gap-4 text-gray-500 text-sm mb-5 font-medium">
+                        <span className="flex items-center gap-1">👥 Up to {c.capacity}</span>
+                        <span className="flex items-center gap-1">🛏️ {c.totalRooms} Rooms</span>
+                      </div>
+                      {c.amenities && c.amenities.length > 0 && (
+                        <div className="flex flex-wrap gap-2 pt-4 border-t border-gray-50">
+                          {c.amenities.slice(0, 3).map((a, idx) => (
+                            <span key={idx} className="bg-gray-50 text-gray-600 text-xs px-3 py-1.5 rounded-lg font-medium">{a}</span>
+                          ))}
+                          {c.amenities.length > 3 && (
+                            <span className="text-gray-400 text-xs px-2 py-1.5 font-medium">+{c.amenities.length - 3}</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Reviews Section */}
@@ -464,13 +529,38 @@ function HotelDetails() {
             <div className="pt-8 border-t border-white/20">
               <div className="flex items-end justify-between mb-8">
                 <div>
-                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">Starting from</p>
-                  <span className="text-4xl font-bold text-gray-900">₹{hotel.pricePerNight.toLocaleString()}</span>
+                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">
+                    {roomCategories.length > 0 ? (selectedCategoryId ? 'Selected Room' : 'Starting from') : 'Starting from'}
+                  </p>
+                  <span className="text-4xl font-bold text-gray-900">
+                    ₹{selectedCategoryId && roomCategories.length > 0 
+                      ? roomCategories.find(c => c.id === selectedCategoryId)?.pricePerNight?.toLocaleString() 
+                      : hotel.pricePerNight.toLocaleString()}
+                  </span>
                   <span className="text-gray-400 text-sm font-medium"> / night</span>
                 </div>
               </div>
 
               <div className="space-y-4 mb-8">
+                {roomCategories.length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-widest cursor-pointer">Room Type</label>
+                    <div className="relative">
+                      <select 
+                        value={selectedCategoryId} 
+                        onChange={(e) => setSelectedCategoryId(e.target.value)}
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all text-sm font-medium cursor-pointer appearance-none"
+                      >
+                        {roomCategories.map(c => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">▼</span>
+                    </div>
+                  </div>
+                )}
                 <div className="flex flex-col gap-2">
                   <label className="text-xs font-bold text-gray-500 uppercase tracking-widest cursor-pointer">Stay Dates (Range)</label>
                   <div className="relative group">

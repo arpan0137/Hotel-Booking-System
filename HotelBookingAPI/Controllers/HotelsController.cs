@@ -220,11 +220,12 @@ public class HotelsController : ControllerBase
             var existingImg = hotel.Images.FirstOrDefault(i => i.PublicId == imgDto.PublicId);
             if (existingImg == null)
             {
-                hotel.Images.Add(new HotelImage 
+                _context.HotelImages.Add(new HotelImage 
                 { 
                     ImageUrl = imgDto.ImageUrl, 
                     PublicId = imgDto.PublicId, 
-                    IsPrimary = imgDto.IsPrimary 
+                    IsPrimary = imgDto.IsPrimary,
+                    HotelId = hotel.Id
                 });
             }
             else

@@ -11,6 +11,7 @@ import Bookings from './pages/Bookings'
 import HotelDetails from './pages/HotelDetails'
 import AdminPanel from './pages/AdminPanel'
 import HotelAdminDashboard from './pages/HotelAdminDashboard'
+import ManageRooms from './pages/ManageRooms'
 import './App.css'
 
 function App() {
@@ -39,6 +40,11 @@ function App() {
               <Route path="/hotel-admin" element={
                 <ProtectedRoute allowedRoles={['hotel_admin']}>
                   <HotelAdminDashboard />
+                </ProtectedRoute>
+              } />
+              <Route path="/hotel-admin/rooms/:hotelId" element={
+                <ProtectedRoute allowedRoles={['hotel_admin']}>
+                  <ManageRooms />
                 </ProtectedRoute>
               } />
 

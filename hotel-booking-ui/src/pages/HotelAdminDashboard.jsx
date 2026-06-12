@@ -248,6 +248,12 @@ function HotelAdminDashboard() {
                   <td className="px-5 py-4 text-gray-600">{h.availableRooms}</td>
                   <td className="px-5 py-4 text-right space-x-3">
                     <button 
+                      onClick={() => navigate(`/hotel-admin/rooms/${h.id}`)}
+                      className="text-indigo-600 hover:text-indigo-800 font-medium bg-transparent border-none cursor-pointer"
+                    >
+                      Rooms
+                    </button>
+                    <button 
                       onClick={() => openEditModal(h)}
                       className="text-teal-600 hover:text-teal-800 font-medium bg-transparent border-none cursor-pointer"
                     >
