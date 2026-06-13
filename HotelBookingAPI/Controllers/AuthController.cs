@@ -4,10 +4,12 @@ using System.Text;
 using HotelBookingAPI.Data;
 using HotelBookingAPI.Models;
 using HotelBookingAPI.Models.DTOs;
+using HotelBookingAPI.Email.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using HotelBookingAPI.Services;
 
 namespace HotelBookingAPI.Controllers;
 
@@ -17,31 +19,22 @@ public class AuthController : ControllerBase
 {
     private readonly HotelDbContext _context;
     private readonly IConfiguration _config;
+    private readonly IAuthService _authService;
 
-    public AuthController(HotelDbContext context, IConfiguration config)
+    public AuthController(HotelDbContext context, IConfiguration config, IAuthService authService)
     {
         _context = context;
         _config = config;
+        _authService = authService;
     }
 
     // POST /api/auth/register
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterDTO dto)
     {
-        if (await _context.Users.AnyAsync(u => u.Email == dto.Email))
+        var result = await _authService.RegisterUserAsync(dto);
+        if (!result)
             return BadRequest(new { message = "Email already registered." });
-
-        var user = new User
-        {
-            Name = dto.Name,
-            Email = dto.Email,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
-            Role = "user",
-            Status = "approved"
-        };
-
-        _context.Users.Add(user);
-        await _context.SaveChangesAsync();
 
         return Ok(new { message = "Registration successful." });
     }
@@ -50,20 +43,9 @@ public class AuthController : ControllerBase
     [HttpPost("register-hotel-admin")]
     public async Task<IActionResult> RegisterHotelAdmin([FromBody] RegisterDTO dto)
     {
-        if (await _context.Users.AnyAsync(u => u.Email == dto.Email))
+        var result = await _authService.RegisterHotelAdminAsync(dto);
+        if (!result)
             return BadRequest(new { message = "Email already registered." });
-
-        var user = new User
-        {
-            Name = dto.Name,
-            Email = dto.Email,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
-            Role = "hotel_admin",
-            Status = "pending"
-        };
-
-        _context.Users.Add(user);
-        await _context.SaveChangesAsync();
 
         return Ok(new { message = "Registration submitted. Awaiting admin approval." });
     }

@@ -13,6 +13,14 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<HotelDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.Configure<HotelBookingAPI.Email.Configuration.ResendSettings>(
+    builder.Configuration.GetSection(HotelBookingAPI.Email.Configuration.ResendSettings.SectionName));
+builder.Services.AddHttpClient<HotelBookingAPI.Email.Services.IEmailService, HotelBookingAPI.Email.Services.ResendEmailService>();
+
+builder.Services.AddScoped<HotelBookingAPI.Services.IAuthService, HotelBookingAPI.Services.AuthService>();
+builder.Services.AddScoped<HotelBookingAPI.Services.IBookingService, HotelBookingAPI.Services.BookingService>();
+builder.Services.AddScoped<HotelBookingAPI.Services.IPaymentService, HotelBookingAPI.Services.PaymentService>();
+
 // JWT Authentication
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>

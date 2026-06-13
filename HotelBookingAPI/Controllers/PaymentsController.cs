@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Razorpay.Api;
 using Razorpay.Api.Errors;
 using System.Security.Claims;
+using HotelBookingAPI.Services;
 
 namespace HotelBookingAPI.Controllers;
 
@@ -14,11 +15,13 @@ public class PaymentsController : ControllerBase
 {
     private readonly HotelDbContext _context;
     private readonly IConfiguration _config;
+    private readonly IPaymentService _paymentService;
 
-    public PaymentsController(HotelDbContext context, IConfiguration config)
+    public PaymentsController(HotelDbContext context, IConfiguration config, IPaymentService paymentService)
     {
         _context = context;
         _config = config;
+        _paymentService = paymentService;
     }
 
     [HttpPost("create-order")]
@@ -81,21 +84,8 @@ public class PaymentsController : ControllerBase
 
         try
         {
-            Dictionary<string, string> attributes = new Dictionary<string, string>
-            {
-                { "razorpay_order_id", request.RazorpayOrderId },
-                { "razorpay_payment_id", request.RazorpayPaymentId },
-                { "razorpay_signature", request.RazorpaySignature }
-            };
-
-            Utils.verifyPaymentSignature(attributes);
-
-            var booking = await _context.Bookings.FirstOrDefaultAsync(b => b.RazorpayOrderId == request.RazorpayOrderId);
+            var booking = await _paymentService.VerifyPaymentAsync(request.RazorpayOrderId, request.RazorpayPaymentId, request.RazorpaySignature);
             if (booking == null) return NotFound("Booking not found");
-
-            booking.Status = "Confirmed";
-            booking.RazorpayPaymentId = request.RazorpayPaymentId;
-            await _context.SaveChangesAsync();
 
             return Ok(new { message = "Payment successful and booking confirmed!" });
         }

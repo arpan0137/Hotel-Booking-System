@@ -2,6 +2,7 @@ using System.Security.Claims;
 using HotelBookingAPI.Data;
 using HotelBookingAPI.Models;
 using HotelBookingAPI.Models.DTOs;
+using HotelBookingAPI.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,10 +14,12 @@ namespace HotelBookingAPI.Controllers;
 public class BookingsController : ControllerBase
 {
     private readonly HotelDbContext _context;
+    private readonly IBookingService _bookingService;
 
-    public BookingsController(HotelDbContext context)
+    public BookingsController(HotelDbContext context, IBookingService bookingService)
     {
         _context = context;
+        _bookingService = bookingService;
     }
 
     [HttpPost]
@@ -27,79 +30,11 @@ public class BookingsController : ControllerBase
         if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out Guid userId))
             return Unauthorized();
 
-        var hotel = await _context.Hotels.FindAsync(request.HotelId);
-        if (hotel == null)
-            return NotFound("Hotel not found.");
-
-        var roomCategory = await _context.RoomCategories.FindAsync(request.RoomCategoryId);
-        if (roomCategory == null)
-            return NotFound("Room category not found.");
-
-        if (roomCategory.HotelId != request.HotelId)
-            return BadRequest(new { message = "Invalid hotel for this room category." });
-
-        if (request.CheckInDate.Date < DateTime.UtcNow.Date || request.CheckInDate >= request.CheckOutDate)
-            return BadRequest(new { message = "Invalid check-in or check-out dates." });
-
-        if (request.NumberOfRooms <= 0)
-            return BadRequest(new { message = "Please select at least one room." });
-
-        var days = (request.CheckOutDate - request.CheckInDate).Days;
-
-        // Date-based availability check
-        for (int i = 0; i < days; i++)
+        var booking = await _bookingService.CreateBookingAsync(userId, request);
+        if (booking == null)
         {
-            var date = request.CheckInDate.AddDays(i).Date;
-            var dailyInv = await _context.DailyRoomInventories
-                .FirstOrDefaultAsync(d => d.RoomCategoryId == request.RoomCategoryId && d.Date.Date == date);
-                
-            int availableRooms = dailyInv != null ? dailyInv.AvailableRooms : roomCategory.TotalRooms;
-            
-            if (availableRooms < request.NumberOfRooms)
-            {
-                return BadRequest(new { message = $"Not enough rooms available on {date:MMM dd, yyyy}." });
-            }
+            return BadRequest(new { message = "Booking could not be created. Please verify room availability, dates and room category." });
         }
-
-        // Deduct inventory
-        for (int i = 0; i < days; i++)
-        {
-            var date = request.CheckInDate.AddDays(i).Date;
-            var dailyInv = await _context.DailyRoomInventories
-                .FirstOrDefaultAsync(d => d.RoomCategoryId == request.RoomCategoryId && d.Date.Date == date);
-                
-            if (dailyInv == null)
-            {
-                dailyInv = new DailyRoomInventory
-                {
-                    RoomCategoryId = request.RoomCategoryId,
-                    Date = date,
-                    AvailableRooms = roomCategory.TotalRooms - request.NumberOfRooms
-                };
-                _context.DailyRoomInventories.Add(dailyInv);
-            }
-            else
-            {
-                dailyInv.AvailableRooms -= request.NumberOfRooms;
-            }
-        }
-
-        var totalPrice = days * roomCategory.PricePerNight * request.NumberOfRooms;
-
-        var booking = new Booking
-        {
-            HotelId = request.HotelId,
-            RoomCategoryId = request.RoomCategoryId,
-            UserId = userId,
-            CheckInDate = request.CheckInDate,
-            CheckOutDate = request.CheckOutDate,
-            NumberOfRooms = request.NumberOfRooms,
-            TotalPrice = totalPrice,
-            Status = "Pending"
-        };
-
-        _context.Bookings.Add(booking);
-        await _context.SaveChangesAsync();
 
         return Ok(new { message = "Booking created successfully", bookingId = booking.Id });
     }
@@ -194,77 +129,14 @@ public class BookingsController : ControllerBase
         var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         var role = User.FindFirst(ClaimTypes.Role)?.Value;
 
-        if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out Guid userId))
+        if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out Guid userId) || string.IsNullOrEmpty(role))
             return Unauthorized();
 
-        var booking = await _context.Bookings.Include(b => b.Hotel).FirstOrDefaultAsync(b => b.Id == id);
-        if (booking == null) return NotFound("Booking not found");
-
-        if (role != "super_admin" && booking.Hotel!.OwnerId != userId)
+        var booking = await _bookingService.UpdateBookingStatusAsync(userId, role, id, dto.Status);
+        if (booking == null)
         {
-            return Forbid();
+            return BadRequest(new { message = "Could not update booking status. Verify permissions and status value." });
         }
-
-        var validStatuses = new[] { "Pending", "Confirmed", "Cancelled", "Completed" };
-        if (!validStatuses.Contains(dto.Status))
-        {
-            return BadRequest("Invalid status");
-        }
-
-        if (dto.Status == "Cancelled" && booking.Status != "Cancelled")
-        {
-            // Calculate Refund
-            if (booking.Hotel!.CancellationType == "NonRefundable")
-            {
-                booking.RefundAmount = 0;
-            }
-            else if (booking.Hotel.CancellationType == "Free24H")
-            {
-                if (DateTime.UtcNow < booking.CheckInDate.AddDays(-1))
-                {
-                    booking.RefundAmount = booking.TotalPrice;
-                }
-                else
-                {
-                    booking.RefundAmount = 0;
-                }
-            }
-            else if (booking.Hotel.CancellationType == "Partial50")
-            {
-                booking.RefundAmount = booking.TotalPrice * 0.50m;
-            }
-            else if (booking.Hotel.CancellationType == "Custom")
-            {
-                if (DateTime.UtcNow < booking.CheckInDate.AddDays(-booking.Hotel.CustomFreeCancellationDays))
-                {
-                    booking.RefundAmount = booking.TotalPrice;
-                }
-                else
-                {
-                    booking.RefundAmount = booking.TotalPrice * (booking.Hotel.CustomPartialRefundPercentage / 100);
-                }
-            }
-
-            // Restore Inventory
-            if (booking.RoomCategoryId.HasValue)
-            {
-                var days = (booking.CheckOutDate - booking.CheckInDate).Days;
-                for (int i = 0; i < days; i++)
-                {
-                    var date = booking.CheckInDate.AddDays(i).Date;
-                    var dailyInv = await _context.DailyRoomInventories
-                        .FirstOrDefaultAsync(d => d.RoomCategoryId == booking.RoomCategoryId.Value && d.Date.Date == date);
-                        
-                    if (dailyInv != null)
-                    {
-                        dailyInv.AvailableRooms += booking.NumberOfRooms;
-                    }
-                }
-            }
-        }
-
-        booking.Status = dto.Status;
-        await _context.SaveChangesAsync();
 
         return Ok(new { message = "Booking status updated successfully" });
     }
@@ -277,70 +149,11 @@ public class BookingsController : ControllerBase
         if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out Guid userId))
             return Unauthorized();
 
-        var booking = await _context.Bookings.Include(b => b.Hotel).FirstOrDefaultAsync(b => b.Id == id);
-        if (booking == null) return NotFound("Booking not found");
-
-        if (booking.UserId != userId)
-        {
-            return Forbid();
-        }
-
-        if (booking.Status == "Cancelled" || booking.Status == "Completed")
+        var booking = await _bookingService.CancelBookingAsync(userId, id);
+        if (booking == null)
         {
             return BadRequest(new { message = "Booking cannot be cancelled in its current state." });
         }
-
-        // Refund calculation
-        if (booking.Hotel!.CancellationType == "NonRefundable")
-        {
-            booking.RefundAmount = 0;
-        }
-        else if (booking.Hotel.CancellationType == "Free24H")
-        {
-            if (DateTime.UtcNow < booking.CheckInDate.AddDays(-1))
-            {
-                booking.RefundAmount = booking.TotalPrice;
-            }
-            else
-            {
-                booking.RefundAmount = 0;
-            }
-        }
-        else if (booking.Hotel.CancellationType == "Partial50")
-        {
-            booking.RefundAmount = booking.TotalPrice * 0.50m;
-        }
-        else if (booking.Hotel.CancellationType == "Custom")
-        {
-            if (DateTime.UtcNow < booking.CheckInDate.AddDays(-booking.Hotel.CustomFreeCancellationDays))
-            {
-                booking.RefundAmount = booking.TotalPrice;
-            }
-            else
-            {
-                booking.RefundAmount = booking.TotalPrice * (booking.Hotel.CustomPartialRefundPercentage / 100);
-            }
-        }
-
-        // Restore inventory
-        if (booking.RoomCategoryId.HasValue)
-        {
-            var days = (booking.CheckOutDate - booking.CheckInDate).Days;
-            for (int i = 0; i < days; i++)
-            {
-                var date = booking.CheckInDate.AddDays(i).Date;
-                var dailyInv = await _context.DailyRoomInventories
-                    .FirstOrDefaultAsync(d => d.RoomCategoryId == booking.RoomCategoryId.Value && d.Date.Date == date);
-                    
-                if (dailyInv != null)
-                {
-                    dailyInv.AvailableRooms += booking.NumberOfRooms;
-                }
-            }
-        }
-
-        booking.Status = "Cancelled";
-        await _context.SaveChangesAsync();
 
         return Ok(new { message = "Booking cancelled successfully", refundAmount = booking.RefundAmount });
     }

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { MapPin, CalendarDays, Bed, Search, X, ChevronLeft, ChevronRight, Map } from 'lucide-react'
+import { toast } from 'sonner'
 import { useAuth } from '../context/AuthContext'
 import HotelAdminHome from './HotelAdminHome'
 import HotelCard from '../components/HotelCard'
@@ -14,7 +15,6 @@ function Home() {
   const [location, setLocation] = useState('')
   const [hotels, setHotels] = useState([])
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
   const [searched, setSearched] = useState(false)
   const [rooms, setRooms] = useState(1)
 
@@ -56,7 +56,6 @@ function Home() {
     if (!location.trim() && !searched) return
 
     setLoading(true)
-    setError('')
     try {
       const params = new URLSearchParams({
         location,
@@ -99,7 +98,7 @@ function Home() {
         window.scrollTo({ top: 600, behavior: 'smooth' })
       }
     } catch {
-      setError('Could not connect to server. Make sure the API is running.')
+      toast.error('Could not connect to server. Make sure the API is running.')
       setHotels([])
     } finally {
       setLoading(false)
@@ -126,7 +125,7 @@ function Home() {
         setPage(1)
         setSearched(true)
       } catch {
-        setError('Error fetching hotels')
+        toast.error('Could not load hotels. Please try again.')
       } finally {
         setLoading(false)
       }
@@ -156,7 +155,6 @@ function Home() {
     setRooms(1)
     setHotels([])
     setSearched(false)
-    setError('')
     resetFilters()
   }
 
@@ -325,9 +323,8 @@ function Home() {
 
       {/* Results */}
       <section className="max-w-6xl mx-auto px-4 py-10 relative z-10">
-        {error && <p className="text-center text-red-500 mb-6">{error}</p>}
 
-        {!loading && searched && hotels.length === 0 && !error && (
+        {!loading && searched && hotels.length === 0 && (
           <div className="text-center py-20">
             <div className="flex justify-center mb-4"><Map size={64} className="text-gray-300" /></div>
             <h3 className="text-xl font-bold text-gray-800 mb-2">No properties found</h3>
