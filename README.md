@@ -68,4 +68,3 @@ This system provides a robust platform for users to search for hotels, for prope
    ```
 
 ---
-*Developed as part of the Major Project.*
