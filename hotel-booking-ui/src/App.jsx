@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { AuthProvider } from './context/AuthContext'
+import QueryProvider from './providers/QueryProvider'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -17,51 +18,53 @@ import './App.css'
 
 function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <div className="app-wrapper">
-          <Navbar />
-          <main className="main-content">
-            <Routes>
-              {/* Public Routes */}
-              <Route path="/" element={<Home />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
-              <Route path="/register-hotel-admin" element={<RegisterHotelAdmin />} />
-              <Route path="/hotels/:id" element={<HotelDetails />} />
+    <QueryProvider>
+      <BrowserRouter>
+        <AuthProvider>
+          <div className="app-wrapper">
+            <Navbar />
+            <main className="main-content">
+              <Routes>
+                {/* Public Routes */}
+                <Route path="/" element={<Home />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+                <Route path="/register-hotel-admin" element={<RegisterHotelAdmin />} />
+                <Route path="/hotels/:id" element={<HotelDetails />} />
 
-              {/* Customer Only */}
-              <Route path="/bookings" element={
-                <ProtectedRoute allowedRoles={['user']}>
-                  <Bookings />
-                </ProtectedRoute>
-              } />
+                {/* Customer Only */}
+                <Route path="/bookings" element={
+                  <ProtectedRoute allowedRoles={['user']}>
+                    <Bookings />
+                  </ProtectedRoute>
+                } />
 
-              {/* Hotel Admin Only */}
-              <Route path="/hotel-admin" element={
-                <ProtectedRoute allowedRoles={['hotel_admin']}>
-                  <HotelAdminDashboard />
-                </ProtectedRoute>
-              } />
-              <Route path="/hotel-admin/rooms/:hotelId" element={
-                <ProtectedRoute allowedRoles={['hotel_admin']}>
-                  <ManageRooms />
-                </ProtectedRoute>
-              } />
+                {/* Hotel Admin Only */}
+                <Route path="/hotel-admin" element={
+                  <ProtectedRoute allowedRoles={['hotel_admin']}>
+                    <HotelAdminDashboard />
+                  </ProtectedRoute>
+                } />
+                <Route path="/hotel-admin/rooms/:hotelId" element={
+                  <ProtectedRoute allowedRoles={['hotel_admin']}>
+                    <ManageRooms />
+                  </ProtectedRoute>
+                } />
 
-              {/* Super Admin Only */}
-              <Route path="/admin" element={
-                <ProtectedRoute allowedRoles={['super_admin']}>
-                  <AdminPanel />
-                </ProtectedRoute>
-              } />
-            </Routes>
-          </main>
-          <Footer />
-          <Toaster richColors position="top-right" />
-        </div>
-      </AuthProvider>
-    </BrowserRouter>
+                {/* Super Admin Only */}
+                <Route path="/admin" element={
+                  <ProtectedRoute allowedRoles={['super_admin']}>
+                    <AdminPanel />
+                  </ProtectedRoute>
+                } />
+              </Routes>
+            </main>
+            <Footer />
+            <Toaster richColors position="top-right" />
+          </div>
+        </AuthProvider>
+      </BrowserRouter>
+    </QueryProvider>
   )
 }
 

@@ -1,40 +1,16 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { DollarSign, TrendingUp, Activity, CalendarCheck } from 'lucide-react'
+import { useDashboardStats, useMyHotels } from '../hooks/queries/useDashboard'
 
 function HotelAdminHome() {
-  const { token } = useAuth()
-  const [stats, setStats] = useState(null)
-  const [hotelCount, setHotelCount] = useState(0)
   const [chartTooltip, setChartTooltip] = useState(null)
 
-  useEffect(() => {
-    fetchStats()
-    fetchHotelCount()
-  }, [])
+  const { data: stats, isLoading: loadingStats } = useDashboardStats()
+  const { data: myHotels, isLoading: loadingHotels } = useMyHotels()
+  const hotelCount = myHotels?.length || 0
 
-  const fetchStats = async () => {
-    try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/dashboard/stats`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
-      if (res.ok) setStats(await res.json())
-    } catch { /* silent */ }
-  }
-
-  const fetchHotelCount = async () => {
-    try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/my`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
-      if (res.ok) {
-        const data = await res.json()
-        setHotelCount(data.length)
-      }
-    } catch { /* silent */ }
-  }
-
-  if (!stats) {
+  if (loadingStats || loadingHotels || !stats) {
     return (
       <div className="max-w-6xl mx-auto px-4 py-20 text-center text-gray-500">
         Loading dashboard data...

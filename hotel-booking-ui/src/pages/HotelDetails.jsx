@@ -4,20 +4,45 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { Shield, ChevronLeft, ChevronRight, CheckCircle2, Users, Bed, Star, MapPin, CalendarDays, ArrowLeft } from 'lucide-react'
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
+import { useHotelDetails } from '../hooks/queries/useHotelDetails';
+import { useReviews } from '../hooks/queries/useReviews';
+import { useRoomCategories } from '../hooks/queries/useRoomCategories';
+import { useReviewMutation } from '../hooks/mutations/useReviewMutation';
+import { useCreateBookingMutation, useCreatePaymentOrderMutation, useVerifyPaymentMutation } from '../hooks/mutations/useBookingMutations';
 
 function HotelDetails() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const [hotel, setHotel] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [activeImage, setActiveImage] = useState('')
-  const [reviews, setReviews] = useState([])
-  const [roomCategories, setRoomCategories] = useState([])
   const [selectedCategoryId, setSelectedCategoryId] = useState('')
   const [newRating, setNewRating] = useState(5)
   const [newComment, setNewComment] = useState('')
-  const [submitting, setSubmitting] = useState(false)
+
+  // Queries
+  const { data: hotel, isLoading: loadingHotel, error: hotelError } = useHotelDetails(id)
+  const { data: reviews = [] } = useReviews(id)
+  const { data: roomCategories = [] } = useRoomCategories(id)
+  const { mutateAsync: submitReviewMutation, isPending: submitting } = useReviewMutation()
+  
+  const { mutateAsync: createBooking } = useCreateBookingMutation()
+  const { mutateAsync: createPaymentOrder } = useCreatePaymentOrderMutation()
+  const { mutateAsync: verifyPayment } = useVerifyPaymentMutation()
+
+  useEffect(() => {
+    if (roomCategories.length > 0 && !selectedCategoryId) {
+      setSelectedCategoryId(roomCategories[0].id)
+    }
+  }, [roomCategories, selectedCategoryId])
+
+  useEffect(() => {
+    if (hotel?.imageUrl && !activeImage) {
+      setActiveImage(hotel.imageUrl)
+    }
+  }, [hotel, activeImage])
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id])
 
   // Booking state
   const [startDate, setStartDate] = useState(null)
@@ -78,28 +103,13 @@ function HotelDetails() {
     setBookingLoading(true);
 
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/bookings`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          hotelId: id,
-          roomCategoryId: selectedCategoryId,
-          checkInDate: formatLocalDate(startDate),
-          checkOutDate: formatLocalDate(endDate),
-          numberOfRooms: rooms
-        })
+      const bookingData = await createBooking({
+        hotelId: id,
+        roomCategoryId: selectedCategoryId,
+        checkInDate: formatLocalDate(startDate),
+        checkOutDate: formatLocalDate(endDate),
+        numberOfRooms: rooms
       });
-      
-      const bookingData = await res.json().catch(() => ({}));
-      
-      if (!res.ok) {
-        toast.error(bookingData.message || 'Failed to create booking.');
-        setBookingLoading(false);
-        return;
-      }
 
       toast.info('Booking created! Initiating payment...');
       
@@ -112,21 +122,7 @@ function HotelDetails() {
       }
 
       // Create Order
-      const orderRes = await fetch(`${import.meta.env.VITE_API_URL}/api/payments/create-order`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ bookingId: bookingData.bookingId })
-      });
-
-      const orderData = await orderRes.json();
-      if (!orderRes.ok) {
-        toast.error(orderData.message || 'Failed to initialize payment.');
-        setBookingLoading(false);
-        return;
-      }
+      const orderData = await createPaymentOrder({ bookingId: bookingData.bookingId });
 
       // Open Razorpay Checkout
       const options = {
@@ -138,23 +134,15 @@ function HotelDetails() {
         order_id: orderData.orderId,
         handler: async function (response) {
           toast.info('Verifying payment...');
-          const verifyRes = await fetch(`${import.meta.env.VITE_API_URL}/api/payments/verify`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify({
+          try {
+            await verifyPayment({
               razorpayOrderId: response.razorpay_order_id,
               razorpayPaymentId: response.razorpay_payment_id,
               razorpaySignature: response.razorpay_signature
-            })
-          });
-
-          if (verifyRes.ok) {
+            });
             toast.success('Payment successful! Redirecting...');
             setTimeout(() => navigate('/bookings'), 2000);
-          } else {
+          } catch (err) {
             toast.error('Payment verification failed.');
             setBookingLoading(false);
           }
@@ -183,54 +171,7 @@ function HotelDetails() {
     }
   }
 
-  const fetchReviews = async () => {
-    try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/reviews/hotel/${id}`)
-      if (res.ok) {
-        const data = await res.json()
-        setReviews(data)
-      }
-    } catch (err) {
-      console.error('Error fetching reviews:', err)
-    }
-  }
-
-  const fetchRoomCategories = async () => {
-    try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/RoomCategories/Hotel/${id}`)
-      if (res.ok) {
-        const data = await res.json()
-        setRoomCategories(data.data)
-        if (data.data.length > 0) {
-          setSelectedCategoryId(data.data[0].id)
-        }
-      }
-    } catch (err) {
-      console.error('Error fetching room categories:', err)
-    }
-  }
-
-  useEffect(() => {
-    // Scroll to top when page loads
-    window.scrollTo(0, 0);
-
-    const fetchHotel = async () => {
-      try {
-        const res = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/${id}`)
-        if (!res.ok) throw new Error('Hotel not found')
-        const data = await res.json()
-        setHotel(data)
-        setActiveImage(data.imageUrl)
-      } catch {
-        setError('Hotel not found or server unavailable.')
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchHotel()
-    fetchReviews()
-    fetchRoomCategories()
-  }, [id])
+  // Removed manual fetch functions as they are handled by React Query
 
   const handleNext = () => {
     if (!hotel?.images?.length) return
@@ -254,40 +195,22 @@ function HotelDetails() {
       return
     }
 
-    setSubmitting(true)
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/reviews`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          hotelId: id,
-          rating: newRating,
-          comment: newComment
-        })
+      await submitReviewMutation({
+        hotelId: id,
+        rating: newRating,
+        comment: newComment
       })
-
-      if (res.ok) {
-        setNewComment('')
-        setNewRating(5)
-        fetchReviews()
-        // Refresh hotel details to get updated rating
-        const hotelRes = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/${id}`)
-        const hotelData = await hotelRes.json()
-        setHotel(hotelData)
-      } else {
-        toast.error('Failed to submit review')
-      }
+      
+      setNewComment('')
+      setNewRating(5)
+      toast.success('Review submitted successfully!')
     } catch (err) {
-      toast.error('Error submitting review')
-    } finally {
-      setSubmitting(false)
+      // Error is handled in the mutation hook
     }
   }
 
-  if (loading) {
+  if (loadingHotel) {
     return (
       <div className="text-center py-40">
         <div className="inline-block w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
@@ -296,10 +219,10 @@ function HotelDetails() {
     )
   }
 
-  if (error || !hotel) {
+  if (hotelError || !hotel) {
     return (
       <div className="text-center py-40">
-        <p className="text-gray-500 mb-6 text-xl">{error || 'Hotel not found.'}</p>
+        <p className="text-gray-500 mb-6 text-xl">{'Hotel not found.'}</p>
         <button
           onClick={() => navigate('/')}
           className="bg-indigo-600 text-white px-8 py-3 rounded-2xl font-bold transition-all shadow-xl shadow-indigo-600/20 active:scale-95 cursor-pointer border-none"

@@ -1,20 +1,29 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { Bed, Users, Trash2, ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmationDialog } from '../components/ConfirmationDialog'
+import { useHotelDetails } from '../hooks/queries/useHotelDetails'
+import { useRoomCategories } from '../hooks/queries/useRoomCategories'
+import { useCreateRoomCategoryMutation, useUpdateRoomCategoryMutation, useDeleteRoomCategoryMutation } from '../hooks/mutations/useRoomCategoryMutations'
+import { useUploadHotelImageMutation } from '../hooks/mutations/useHotelMutations'
+
 function ManageRooms() {
   const { hotelId } = useParams()
   const navigate = useNavigate()
   const { token } = useAuth()
   
-  const [categories, setCategories] = useState([])
-  const [loading, setLoading] = useState(true)
+  const { data: hotelDetails } = useHotelDetails(hotelId)
+  const { data: categories = [], isLoading: loading } = useRoomCategories(hotelId)
+  const { mutateAsync: createCategory } = useCreateRoomCategoryMutation(hotelId)
+  const { mutateAsync: updateCategory } = useUpdateRoomCategoryMutation(hotelId)
+  const { mutateAsync: deleteCategory } = useDeleteRoomCategoryMutation(hotelId)
+  const { mutateAsync: uploadImage } = useUploadHotelImageMutation()
+
   const [showModal, setShowModal] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [uploadingImage, setUploadingImage] = useState(false)
-  const [hotelDetails, setHotelDetails] = useState(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [deleteDialogData, setDeleteDialogData] = useState({ id: null, loading: false })
   
@@ -28,33 +37,7 @@ function ManageRooms() {
     images: []
   })
 
-  useEffect(() => {
-    fetchHotelDetails()
-    fetchCategories()
-  }, [hotelId])
 
-  const fetchHotelDetails = async () => {
-    try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/${hotelId}`)
-      if (res.ok) setHotelDetails(await res.json())
-    } catch {
-      console.error("Failed to fetch hotel details")
-    }
-  }
-
-  const fetchCategories = async () => {
-    try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/RoomCategories/Hotel/${hotelId}`)
-      if (res.ok) {
-        const data = await res.json()
-        setCategories(data.data)
-      }
-    } catch {
-      console.error("Failed to fetch room categories")
-    } finally {
-      setLoading(false)
-    }
-  }
 
   const handleInputChange = (e) => {
     const { name, value } = e.target
@@ -71,22 +54,11 @@ function ManageRooms() {
       const uploadedImages = []
       
       for (const file of files) {
-        const formDataUpload = new FormData()
-        formDataUpload.append('file', file)
-
-        const res = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/upload-image`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: formDataUpload
+        const data = await uploadImage(file)
+        uploadedImages.push({
+          imageUrl: data.imageUrl,
+          publicId: data.publicId
         })
-        
-        if (res.ok) {
-          const data = await res.json()
-          uploadedImages.push({
-            imageUrl: data.imageUrl,
-            publicId: data.publicId
-          })
-        }
       }
       
       setFormData(prev => ({ 
@@ -122,29 +94,17 @@ function ManageRooms() {
       }))
     }
 
-    const url = isEditing 
-      ? `${import.meta.env.VITE_API_URL}/api/RoomCategories/${formData.id}`
-      : `${import.meta.env.VITE_API_URL}/api/RoomCategories/Hotel/${hotelId}`
-      
-    const method = isEditing ? 'PUT' : 'POST'
-
     try {
-      const res = await fetch(url, {
-        method,
-        headers: { 
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}` 
-        },
-        body: JSON.stringify(payload)
-      })
-
-      if (res.ok) {
-        setShowModal(false)
-        fetchCategories()
-        resetForm()
+      if (isEditing) {
+        await updateCategory({ id: formData.id, ...payload })
+      } else {
+        await createCategory(payload)
       }
+      setShowModal(false)
+      resetForm()
+      toast.success(isEditing ? 'Category updated' : 'Category created')
     } catch {
-      console.error("Submit failed")
+      toast.error("Submit failed")
     }
   }
 
@@ -158,17 +118,9 @@ function ManageRooms() {
     if (!id) return;
     setDeleteDialogData(prev => ({ ...prev, loading: true }))
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/RoomCategories/${id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
-      })
-      if (res.ok) {
-        toast.success('Room category deleted successfully')
-        fetchCategories()
-        setDeleteDialogOpen(false)
-      } else {
-        toast.error('Failed to delete room category')
-      }
+      await deleteCategory(id)
+      toast.success('Room category deleted successfully')
+      setDeleteDialogOpen(false)
     } catch {
       toast.error('Error deleting room category')
     } finally {

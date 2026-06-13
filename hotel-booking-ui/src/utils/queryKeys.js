@@ -1,0 +1,29 @@
+export const queryKeys = {
+  hotels: {
+    all: ['hotels'],
+    search: (params) => ['hotels', 'search', params],
+    details: (id) => ['hotels', id],
+  },
+  bookings: {
+    all: ['bookings'],
+    details: (id) => ['bookings', id],
+    user: (userId) => ['bookings', 'user', userId],
+    hotel: (hotelId) => ['bookings', 'hotel', hotelId],
+  },
+  dashboard: {
+    admin: ['dashboard', 'admin'],
+  },
+  admin: {
+    pendingRequests: ['admin', 'pendingRequests'],
+    allUsers: ['admin', 'allUsers'],
+  },
+  reviews: {
+    hotel: (hotelId) => ['reviews', 'hotel', hotelId],
+  },
+  roomCategories: {
+    hotel: (hotelId) => ['roomCategories', 'hotel', hotelId],
+  },
+  users: {
+    profile: ['users', 'profile'],
+  }
+};

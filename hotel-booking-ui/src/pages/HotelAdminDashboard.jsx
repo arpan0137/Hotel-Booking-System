@@ -1,16 +1,22 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Trash2 } from 'lucide-react'
 import { ConfirmationDialog } from '../components/ConfirmationDialog'
+import { useMyHotels } from '../hooks/queries/useDashboard'
+import { useCreateHotelMutation, useUpdateHotelMutation, useDeleteHotelMutation, useUploadHotelImageMutation } from '../hooks/mutations/useHotelMutations'
 
 function HotelAdminDashboard() {
   const { token } = useAuth()
   const navigate = useNavigate()
 
-  const [hotels, setHotels] = useState([])
-  const [loading, setLoading] = useState(true)
+  const { data: hotels = [], isLoading: loading } = useMyHotels()
+  const { mutateAsync: createHotel } = useCreateHotelMutation()
+  const { mutateAsync: updateHotel } = useUpdateHotelMutation()
+  const { mutateAsync: deleteHotel } = useDeleteHotelMutation()
+  const { mutateAsync: uploadImage } = useUploadHotelImageMutation()
+
   const [showModal, setShowModal] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [uploadingImage, setUploadingImage] = useState(false)
@@ -33,23 +39,6 @@ function HotelAdminDashboard() {
     images: []
   })
 
-  useEffect(() => {
-    fetchHotels()
-  }, [])
-
-  const fetchHotels = async () => {
-    try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/my`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
-      if (res.ok) setHotels(await res.json())
-    } catch {
-      // Handle error
-    } finally {
-      setLoading(false)
-    }
-  }
-
   const handleInputChange = (e) => {
     const { name, value } = e.target
     setFormData(prev => ({ ...prev, [name]: value }))
@@ -63,21 +52,12 @@ function HotelAdminDashboard() {
     try {
       const uploadedImages = []
       for (const file of files) {
-        const formDataUpload = new FormData()
-        formDataUpload.append('file', file)
-        const res = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/upload-image`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: formDataUpload
+        const data = await uploadImage(file)
+        uploadedImages.push({
+          imageUrl: data.imageUrl,
+          publicId: data.publicId,
+          isPrimary: formData.images.length === 0 && uploadedImages.length === 0
         })
-        if (res.ok) {
-          const data = await res.json()
-          uploadedImages.push({
-            imageUrl: data.imageUrl,
-            publicId: data.publicId,
-            isPrimary: formData.images.length === 0 && uploadedImages.length === 0
-          })
-        }
       }
       setFormData(prev => ({ ...prev, images: [...prev.images, ...uploadedImages] }))
       toast.success(`${uploadedImages.length} image(s) uploaded successfully.`)
@@ -123,31 +103,18 @@ function HotelAdminDashboard() {
       }))
     }
 
-    const url = isEditing
-      ? `${import.meta.env.VITE_API_URL}/api/hotels/${formData.id}`
-      : `${import.meta.env.VITE_API_URL}/api/hotels`
-    const method = isEditing ? 'PUT' : 'POST'
-
     try {
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify(payload)
-      })
-      if (res.ok) {
-        setShowModal(false)
-        fetchHotels()
-        resetForm()
-        toast.success(isEditing ? 'Hotel updated successfully!' : 'Hotel created successfully!')
+      if (isEditing) {
+        await updateHotel({ id: formData.id, ...payload })
+        toast.success('Hotel updated successfully!')
       } else {
-        const data = await res.json().catch(() => ({}))
-        toast.error(data.message || 'Failed to save hotel.')
+        await createHotel(payload)
+        toast.success('Hotel created successfully!')
       }
-    } catch {
-      toast.error('Could not connect to server.')
+      setShowModal(false)
+      resetForm()
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to save hotel.')
     }
   }
 
@@ -161,17 +128,9 @@ function HotelAdminDashboard() {
     if (!id) return
     setDeleteDialogData(prev => ({ ...prev, loading: true }))
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/${id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
-      })
-      if (res.ok) {
-        toast.success('Hotel deleted successfully')
-        fetchHotels()
-        setDeleteDialogOpen(false)
-      } else {
-        toast.error('Failed to delete hotel')
-      }
+      await deleteHotel(id)
+      toast.success('Hotel deleted successfully')
+      setDeleteDialogOpen(false)
     } catch {
       toast.error('Error deleting hotel')
     } finally {

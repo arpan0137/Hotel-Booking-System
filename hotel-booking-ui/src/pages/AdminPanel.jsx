@@ -1,54 +1,31 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Navigate } from 'react-router-dom'
+import { useAdminPendingRequests, useAdminAllUsers } from '../hooks/queries/useAdminQueries'
+import { useAdminActionMutation } from '../hooks/mutations/useAdminMutations'
 
 function AdminPanel() {
-  const { user, token } = useAuth()
+  const { user } = useAuth()
   const navigate = useNavigate()
-  const [pendingUsers, setPendingUsers] = useState([])
-  const [allUsers, setAllUsers] = useState([])
   const [activeTab, setActiveTab] = useState('pending')
-  const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    if (!user || user.role !== 'super_admin') {
-      navigate('/')
-      return
-    }
-    fetchData()
-  }, [user])
-
-  const fetchData = async () => {
-    setLoading(true)
-    try {
-      const [pendingRes, usersRes] = await Promise.all([
-        fetch(`${import.meta.env.VITE_API_URL}/api/admin/requests`, {
-          headers: { Authorization: `Bearer ${token}` }
-        }),
-        fetch(`${import.meta.env.VITE_API_URL}/api/admin/users`, {
-          headers: { Authorization: `Bearer ${token}` }
-        })
-      ])
-      if (pendingRes.ok) setPendingUsers(await pendingRes.json())
-      if (usersRes.ok) setAllUsers(await usersRes.json())
-    } catch {
-      // silently fail
-    } finally {
-      setLoading(false)
-    }
+  if (!user || user.role !== 'super_admin') {
+    return <Navigate to="/" replace />
   }
+
+  const { data: pendingUsers = [], isLoading: loadingPending } = useAdminPendingRequests(activeTab === 'pending')
+  const { data: allUsers = [], isLoading: loadingAll } = useAdminAllUsers(activeTab === 'all')
+  const { mutateAsync: handleAdminAction } = useAdminActionMutation()
 
   const handleAction = async (id, action) => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/${action}/${id}`, {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}` }
-      })
-      if (res.ok) fetchData()
+      await handleAdminAction({ id, action })
     } catch {
-      // silently fail
+      // Error handled in mutation
     }
   }
+
+  const loading = (activeTab === 'pending' && loadingPending) || (activeTab === 'all' && loadingAll);
 
   const statusBadge = (status) => {
     const colors = {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { MapPin, CalendarDays, Bed, Search, X, ChevronLeft, ChevronRight, Map } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '../context/AuthContext'
@@ -7,14 +7,13 @@ import HotelCard from '../components/HotelCard'
 import CustomSelect from '../components/CustomSelect'
 import DatePicker from "react-datepicker"
 import "react-datepicker/dist/react-datepicker.css"
+import { useHotelsSearch } from '../hooks/queries/useHotels'
 
 function Home() {
   const { user } = useAuth()
 
   // All hooks must be declared before any conditional returns (Rules of Hooks)
   const [location, setLocation] = useState('')
-  const [hotels, setHotels] = useState([])
-  const [loading, setLoading] = useState(false)
   const [searched, setSearched] = useState(false)
   const [rooms, setRooms] = useState(1)
 
@@ -31,19 +30,62 @@ function Home() {
   // Pagination state
   const [page, setPage] = useState(1)
   const [pageSize] = useState(6)
-  const [totalPages, setTotalPages] = useState(0)
-  const [totalCount, setTotalCount] = useState(0)
 
   // Refs
   const checkInRef = useRef(null)
   const checkOutRef = useRef(null)
 
-  // Trigger search when filters / page changes
-  useEffect(() => {
-    if (searched) {
-      fetchHotels(page)
+  // Query params
+  const searchParams = useMemo(() => {
+    const params = {
+      location,
+      page,
+      pageSize,
+      rooms
     }
-  }, [priceFilter, ratingFilter, sortBy, selectedAmenities, page])
+
+    if (startDate) params.checkIn = startDate.toISOString()
+    if (endDate) params.checkOut = endDate.toISOString()
+
+    if (priceFilter === 'under1500') {
+      params.maxPrice = '1500'
+    } else if (priceFilter === '1500to4000') {
+      params.minPrice = '1500'
+      params.maxPrice = '4000'
+    } else if (priceFilter === 'above4000') {
+      params.minPrice = '4000'
+    }
+
+    if (ratingFilter !== 'all') params.minRating = ratingFilter
+    if (selectedAmenities.length > 0) params.amenities = selectedAmenities.join(',')
+
+    if (sortBy !== 'default') {
+      const sortMap = { priceLow: 'price_asc', priceHigh: 'price_desc', popularity: 'rating_desc' }
+      params.sortBy = sortMap[sortBy]
+    }
+
+    return params
+  }, [location, page, pageSize, rooms, startDate, endDate, priceFilter, ratingFilter, selectedAmenities, sortBy])
+
+  const { data, isLoading: loading, isError } = useHotelsSearch(searchParams, {
+    enabled: searched && !!location.trim(),
+  })
+
+  const hotels = data?.items || []
+  const totalCount = data?.totalCount || 0
+  const totalPages = data?.totalPages || 0
+
+  useEffect(() => {
+    if (isError) {
+      toast.error('Could not connect to server or load hotels. Please try again.')
+    }
+  }, [isError])
+
+  useEffect(() => {
+    if (searched && page === 1 && !loading && hotels.length > 0) {
+      window.scrollTo({ top: 600, behavior: 'smooth' })
+    }
+  }, [searched, loading])
 
   // Hotel admins see their own analytics — rendered after all hooks
   if (user?.role === 'hotel_admin') return <HotelAdminHome />
@@ -52,85 +94,16 @@ function Home() {
 
   const amenitiesList = ['Wifi', 'Pool', 'Parking', 'Gym', 'Breakfast', 'Spa', 'AC']
 
-  async function fetchHotels(currentPage = 1) {
-    if (!location.trim() && !searched) return
-
-    setLoading(true)
-    try {
-      const params = new URLSearchParams({
-        location,
-        page: currentPage,
-        pageSize,
-        rooms
-      })
-
-      if (startDate) params.append('checkIn', startDate.toISOString())
-      if (endDate)   params.append('checkOut', endDate.toISOString())
-
-      if (priceFilter === 'under1500') {
-        params.append('maxPrice', '1500')
-      } else if (priceFilter === '1500to4000') {
-        params.append('minPrice', '1500')
-        params.append('maxPrice', '4000')
-      } else if (priceFilter === 'above4000') {
-        params.append('minPrice', '4000')
-      }
-
-      if (ratingFilter !== 'all') params.append('minRating', ratingFilter)
-      if (selectedAmenities.length > 0) params.append('amenities', selectedAmenities.join(','))
-
-      if (sortBy !== 'default') {
-        const sortMap = { priceLow: 'price_asc', priceHigh: 'price_desc', popularity: 'rating_desc' }
-        params.append('sortBy', sortMap[sortBy])
-      }
-
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/search?${params.toString()}`)
-      if (!res.ok) throw new Error()
-
-      const data = await res.json()
-      setHotels(data.items)
-      setTotalCount(data.totalCount)
-      setTotalPages(data.totalPages)
-      setPage(data.page)
-      setSearched(true)
-
-      if (currentPage === 1 && searched) {
-        window.scrollTo({ top: 600, behavior: 'smooth' })
-      }
-    } catch {
-      toast.error('Could not connect to server. Make sure the API is running.')
-      setHotels([])
-    } finally {
-      setLoading(false)
-    }
-  }
-
   const handleInitialSearch = () => {
     if (!location.trim()) return
     setPage(1)
-    fetchHotels(1)
+    setSearched(true)
   }
 
   const handleSearchByCity = (city) => {
     setLocation(city)
     setPage(1)
-    const triggerSearch = async () => {
-      setLoading(true)
-      try {
-        const res = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/search?location=${encodeURIComponent(city)}&page=1&pageSize=${pageSize}`)
-        const data = await res.json()
-        setHotels(data.items)
-        setTotalCount(data.totalCount)
-        setTotalPages(data.totalPages)
-        setPage(1)
-        setSearched(true)
-      } catch {
-        toast.error('Could not load hotels. Please try again.')
-      } finally {
-        setLoading(false)
-      }
-    }
-    triggerSearch()
+    setSearched(true)
   }
 
   const toggleAmenity = (amenity) => {
@@ -153,7 +126,6 @@ function Home() {
     setStartDate(null)
     setEndDate(null)
     setRooms(1)
-    setHotels([])
     setSearched(false)
     resetFilters()
   }

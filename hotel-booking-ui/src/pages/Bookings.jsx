@@ -1,7 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { MapPin } from 'lucide-react'
 import { ConfirmationDialog } from '../components/ConfirmationDialog'
+import { useUserBookings } from '../hooks/queries/useBookings'
+import { useCancelBookingMutation } from '../hooks/mutations/useBookingMutations'
+import { apiClient } from '../api/client'
 
 const statusColor = {
   Confirmed: 'bg-green-100 text-green-700',
@@ -11,55 +14,18 @@ const statusColor = {
 }
 
 function Bookings() {
-  const [bookings, setBookings] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const { data: bookings = [], isLoading: loading, isError } = useUserBookings()
+  const { mutateAsync: cancelBooking } = useCancelBookingMutation()
+
   const [previewLoadingId, setPreviewLoadingId] = useState(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [dialogState, setDialogState] = useState({ id: null, refundAmount: 0, loading: false })
 
-  useEffect(() => {
-    const fetchBookings = async () => {
-      const token = localStorage.getItem('token')
-      if (!token) {
-        setError('Please login to view your bookings.')
-        setLoading(false)
-        return
-      }
-
-      try {
-        const res = await fetch(`${import.meta.env.VITE_API_URL}/api/bookings/my-bookings`, {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        })
-        if (!res.ok) throw new Error('Failed to fetch bookings')
-        const data = await res.json()
-        setBookings(data)
-      } catch (err) {
-        setError('Could not load bookings.')
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchBookings()
-  }, [])
-
   const handleCancelClick = async (id) => {
     try {
       setPreviewLoadingId(id);
-      const token = localStorage.getItem('token');
-      const previewRes = await fetch(`${import.meta.env.VITE_API_URL}/api/bookings/${id}/refund-preview`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (!previewRes.ok) {
-        toast.error('Could not calculate refund amount. Cancellation aborted.');
-        setPreviewLoadingId(null);
-        return;
-      }
-      const previewData = await previewRes.json();
-      setDialogState({ id, refundAmount: previewData.refundAmount, loading: false });
+      const { data } = await apiClient.get(`/api/bookings/${id}/refund-preview`);
+      setDialogState({ id, refundAmount: data.refundAmount, loading: false });
       setDialogOpen(true);
       setPreviewLoadingId(null);
     } catch (err) {
@@ -73,28 +39,17 @@ function Bookings() {
     if (!id) return;
     setDialogState(prev => ({ ...prev, loading: true }));
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/bookings/${id}/cancel`, {
-        method: 'PATCH',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      const data = await res.json();
-      if (res.ok) {
-        toast.success(`Booking cancelled. Refund of ₹${data.refundAmount.toLocaleString()} will be processed.`);
-        setBookings(prev => prev.map(b => b.id === id ? { ...b, status: 'Cancelled', refundAmount: data.refundAmount } : b));
-        setDialogOpen(false);
-      } else {
-        toast.error(data.message || 'Failed to cancel booking.');
-      }
+      await cancelBooking(id);
+      setDialogOpen(false);
     } catch (err) {
-      toast.error('Error cancelling booking.');
+      // Error handled in mutation
     } finally {
       setDialogState(prev => ({ ...prev, loading: false }));
     }
   }
 
   if (loading) return <div className="text-center py-40">Loading bookings...</div>
-  if (error) return <div className="text-center py-40 text-red-500">{error}</div>
+  if (isError) return <div className="text-center py-40 text-red-500">Could not load bookings.</div>
 
   return (
     <div className="max-w-4xl mx-auto px-6 py-12 min-h-screen pt-32">
