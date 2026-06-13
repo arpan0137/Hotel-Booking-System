@@ -1,11 +1,16 @@
 import { useState, useEffect, useRef } from 'react'
 import { MapPin, CalendarDays, Bed, Search, X, ChevronLeft, ChevronRight, Map } from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
+import HotelAdminHome from './HotelAdminHome'
 import HotelCard from '../components/HotelCard'
 import CustomSelect from '../components/CustomSelect'
-import DatePicker from "react-datepicker";
-import "react-datepicker/dist/react-datepicker.css";
+import DatePicker from "react-datepicker"
+import "react-datepicker/dist/react-datepicker.css"
 
 function Home() {
+  const { user } = useAuth()
+
+  // All hooks must be declared before any conditional returns (Rules of Hooks)
   const [location, setLocation] = useState('')
   const [hotels, setHotels] = useState([])
   const [loading, setLoading] = useState(false)
@@ -22,36 +27,47 @@ function Home() {
   const [ratingFilter, setRatingFilter] = useState('all')
   const [sortBy, setSortBy] = useState('default')
   const [selectedAmenities, setSelectedAmenities] = useState([])
-  
+
   // Pagination state
   const [page, setPage] = useState(1)
   const [pageSize] = useState(6)
   const [totalPages, setTotalPages] = useState(0)
   const [totalCount, setTotalCount] = useState(0)
 
-  // Refs for date pickers
+  // Refs
   const checkInRef = useRef(null)
   const checkOutRef = useRef(null)
 
+  // Trigger search when filters / page changes
+  useEffect(() => {
+    if (searched) {
+      fetchHotels(page)
+    }
+  }, [priceFilter, ratingFilter, sortBy, selectedAmenities, page])
+
+  // Hotel admins see their own analytics — rendered after all hooks
+  if (user?.role === 'hotel_admin') return <HotelAdminHome />
+
+  // ─── Helper functions ────────────────────────────────────────────────────────
+
   const amenitiesList = ['Wifi', 'Pool', 'Parking', 'Gym', 'Breakfast', 'Spa', 'AC']
 
-  const fetchHotels = async (currentPage = 1) => {
+  async function fetchHotels(currentPage = 1) {
     if (!location.trim() && !searched) return
-    
+
     setLoading(true)
     setError('')
     try {
       const params = new URLSearchParams({
-        location: location,
+        location,
         page: currentPage,
-        pageSize: pageSize,
-        rooms: rooms
+        pageSize,
+        rooms
       })
 
       if (startDate) params.append('checkIn', startDate.toISOString())
-      if (endDate) params.append('checkOut', endDate.toISOString())
+      if (endDate)   params.append('checkOut', endDate.toISOString())
 
-      // Map UI filters to API params
       if (priceFilter === 'under1500') {
         params.append('maxPrice', '1500')
       } else if (priceFilter === '1500to4000') {
@@ -61,34 +77,24 @@ function Home() {
         params.append('minPrice', '4000')
       }
 
-      if (ratingFilter !== 'all') {
-        params.append('minRating', ratingFilter)
-      }
-
-      if (selectedAmenities.length > 0) {
-        params.append('amenities', selectedAmenities.join(','))
-      }
+      if (ratingFilter !== 'all') params.append('minRating', ratingFilter)
+      if (selectedAmenities.length > 0) params.append('amenities', selectedAmenities.join(','))
 
       if (sortBy !== 'default') {
-        const sortMap = {
-          priceLow: 'price_asc',
-          priceHigh: 'price_desc',
-          popularity: 'rating_desc'
-        }
+        const sortMap = { priceLow: 'price_asc', priceHigh: 'price_desc', popularity: 'rating_desc' }
         params.append('sortBy', sortMap[sortBy])
       }
 
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/hotels/search?${params.toString()}`)
       if (!res.ok) throw new Error()
-      
+
       const data = await res.json()
       setHotels(data.items)
       setTotalCount(data.totalCount)
       setTotalPages(data.totalPages)
       setPage(data.page)
       setSearched(true)
-      
-      // Scroll to results on first search
+
       if (currentPage === 1 && searched) {
         window.scrollTo({ top: 600, behavior: 'smooth' })
       }
@@ -100,13 +106,6 @@ function Home() {
     }
   }
 
-  // Trigger search when location, filters or page changes
-  useEffect(() => {
-    if (searched) {
-      fetchHotels(page)
-    }
-  }, [priceFilter, ratingFilter, sortBy, selectedAmenities, page])
-
   const handleInitialSearch = () => {
     if (!location.trim()) return
     setPage(1)
@@ -116,7 +115,6 @@ function Home() {
   const handleSearchByCity = (city) => {
     setLocation(city)
     setPage(1)
-    // Directly fetch to avoid waiting for location state update
     const triggerSearch = async () => {
       setLoading(true)
       try {
@@ -137,10 +135,8 @@ function Home() {
   }
 
   const toggleAmenity = (amenity) => {
-    setSelectedAmenities(prev => 
-      prev.includes(amenity) 
-        ? prev.filter(a => a !== amenity) 
-        : [...prev, amenity]
+    setSelectedAmenities(prev =>
+      prev.includes(amenity) ? prev.filter(a => a !== amenity) : [...prev, amenity]
     )
     setPage(1)
   }
@@ -164,13 +160,15 @@ function Home() {
     resetFilters()
   }
 
+  // ─── Render ──────────────────────────────────────────────────────────────────
+
   return (
     <>
       {/* Hero Section */}
       <section className="relative pt-32 pb-20 px-6 z-50">
         <div className="max-w-6xl mx-auto text-center relative z-10">
           <span className="inline-block px-4 py-1.5 rounded-full bg-indigo-500/10 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-6 border border-indigo-500/20">
-            Premium Stays & Experiences
+            Premium Stays &amp; Experiences
           </span>
           <h1 className="text-5xl md:text-7xl font-bold mb-6 text-white tracking-tight leading-tight">
             Discover the <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">Extraordinary</span>
@@ -180,7 +178,7 @@ function Home() {
           </p>
 
           <div className="glass-dark rounded-[2.5rem] p-3 flex flex-col md:flex-row gap-3 shadow-2xl max-w-5xl mx-auto border border-white/10 items-stretch relative z-[100]">
-            {/* Location Box */}
+            {/* Location */}
             <label className="flex-[1.5] flex flex-col items-start px-6 py-2 bg-white/5 rounded-3xl border border-white/10 focus-within:border-indigo-500/50 transition-all group cursor-text">
               <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-1 group-focus-within:text-indigo-300">Location</span>
               <div className="flex items-center w-full gap-3 h-8">
@@ -196,17 +194,13 @@ function Home() {
               </div>
             </label>
 
-            {/* Dates Box */}
+            {/* Dates */}
             <label className="flex-[1.5] flex flex-col items-start px-6 py-2 bg-white/5 rounded-3xl border border-white/10 focus-within:border-indigo-500/50 transition-all group cursor-pointer relative">
               <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-1 group-focus-within:text-indigo-300">Stay Dates</span>
               <div className="flex items-center w-full justify-between h-8 relative">
                 <DatePicker
                   selected={startDate}
-                  onChange={(dates) => {
-                    const [start, end] = dates;
-                    setStartDate(start);
-                    setEndDate(end);
-                  }}
+                  onChange={(dates) => { const [start, end] = dates; setStartDate(start); setEndDate(end) }}
                   startDate={startDate}
                   endDate={endDate}
                   selectsRange
@@ -218,20 +212,13 @@ function Home() {
                   wrapperClassName="w-full"
                   popperPlacement="bottom"
                   monthsShown={1}
-                  popperModifiers={[
-                    {
-                      name: "offset",
-                      options: {
-                        offset: [0, 40],
-                      },
-                    },
-                  ]}
+                  popperModifiers={[{ name: 'offset', options: { offset: [0, 40] } }]}
                 />
                 <CalendarDays size={16} className="text-indigo-400 group-hover:scale-110 transition-transform pointer-events-none shrink-0" />
               </div>
             </label>
-            
-            {/* Rooms Box */}
+
+            {/* Rooms */}
             <label className="flex-1 flex flex-col items-start px-6 py-2 bg-white/5 rounded-3xl border border-white/10 focus-within:border-indigo-500/50 transition-all group cursor-text">
               <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-1 group-focus-within:text-indigo-300">Rooms</span>
               <div className="flex items-center w-full gap-3 h-8">
@@ -252,17 +239,17 @@ function Home() {
               disabled={loading}
               className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-800 text-white font-bold px-12 rounded-3xl transition-all shadow-lg shadow-indigo-600/30 active:scale-95 cursor-pointer border-none py-4 md:py-0 flex items-center gap-2"
             >
-              {loading ? 'Searching...' : (<><Search size={16}/> Explore</>)}
+              {loading ? 'Searching...' : (<><Search size={16} /> Explore</>)}
             </button>
           </div>
         </div>
-        
-        {/* Decorative elements */}
+
+        {/* Decorative blobs */}
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-indigo-600/20 rounded-full blur-[120px] -z-10"></div>
         <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-[120px] -z-10"></div>
       </section>
 
-      {/* Filters Section */}
+      {/* Filters */}
       {searched && (
         <section className="max-w-6xl mx-auto px-6 mt-12 scroll-mt-24 relative z-10" id="results">
           <div className="glass rounded-[2rem] p-6 flex flex-wrap gap-4 items-center shadow-xl border border-white/40">
@@ -276,7 +263,7 @@ function Home() {
             <div className="flex flex-wrap gap-3 flex-1">
               <CustomSelect
                 value={priceFilter}
-                onChange={(val) => { setPriceFilter(val); setPage(1); }}
+                onChange={(val) => { setPriceFilter(val); setPage(1) }}
                 placeholder="Price Range"
                 options={[
                   { label: 'All Prices', value: 'all' },
@@ -285,10 +272,9 @@ function Home() {
                   { label: 'Above ₹4,000', value: 'above4000' }
                 ]}
               />
-
               <CustomSelect
                 value={ratingFilter}
-                onChange={(val) => { setRatingFilter(val); setPage(1); }}
+                onChange={(val) => { setRatingFilter(val); setPage(1) }}
                 placeholder="All Ratings"
                 options={[
                   { label: 'All Ratings', value: 'all' },
@@ -297,10 +283,9 @@ function Home() {
                   { label: '⭐ 3.5+', value: '3.5' }
                 ]}
               />
-
               <CustomSelect
                 value={sortBy}
-                onChange={(val) => { setSortBy(val); setPage(1); }}
+                onChange={(val) => { setSortBy(val); setPage(1) }}
                 placeholder="Sort By"
                 options={[
                   { label: 'Default Sort', value: 'default' },
@@ -312,10 +297,7 @@ function Home() {
             </div>
 
             {(priceFilter !== 'all' || ratingFilter !== 'all' || sortBy !== 'default' || selectedAmenities.length > 0) && (
-              <button
-                onClick={resetFilters}
-                className="px-4 py-2 bg-red-50 text-red-500 hover:bg-red-100 rounded-xl text-xs font-bold transition-all cursor-pointer border-none ml-auto"
-              >
+              <button onClick={resetFilters} className="px-4 py-2 bg-red-50 text-red-500 hover:bg-red-100 rounded-xl text-xs font-bold transition-all cursor-pointer border-none ml-auto">
                 Reset
               </button>
             )}
@@ -341,7 +323,7 @@ function Home() {
         </section>
       )}
 
-      {/* Results Section */}
+      {/* Results */}
       <section className="max-w-6xl mx-auto px-4 py-10 relative z-10">
         {error && <p className="text-center text-red-500 mb-6">{error}</p>}
 
@@ -382,7 +364,7 @@ function Home() {
               onClick={clearSearch}
               className="text-sm text-gray-400 hover:text-red-500 font-medium cursor-pointer bg-transparent border-none flex items-center gap-1 transition-colors"
             >
-              <X size={14}/> Clear Search
+              <X size={14} /> Clear Search
             </button>
           </div>
         )}
@@ -411,14 +393,14 @@ function Home() {
             >
               <ChevronLeft size={16} />
             </button>
-            
+
             {[...Array(totalPages)].map((_, i) => (
               <button
                 key={i + 1}
                 onClick={() => setPage(i + 1)}
                 className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm transition-all cursor-pointer border-none ${
-                  page === i + 1 
-                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30' 
+                  page === i + 1
+                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30'
                     : 'bg-white text-gray-600 hover:bg-gray-50'
                 }`}
               >
