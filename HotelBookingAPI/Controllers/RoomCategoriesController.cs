@@ -40,8 +40,15 @@ public class RoomCategoriesController : ControllerBase
         var targetDate = (date ?? DateTime.UtcNow).Date;
         var categoryIds = categories.Select(c => c.Id).ToList();
         var availabilityByCategory = await _context.DailyRoomInventories
+            .AsNoTracking()
             .Where(inv => categoryIds.Contains(inv.RoomCategoryId) && inv.Date.Date == targetDate)
-            .ToDictionaryAsync(inv => inv.RoomCategoryId, inv => inv.AvailableRooms);
+            .GroupBy(inv => inv.RoomCategoryId)
+            .Select(group => new
+            {
+                RoomCategoryId = group.Key,
+                AvailableRooms = group.First().AvailableRooms
+            })
+            .ToDictionaryAsync(x => x.RoomCategoryId, x => x.AvailableRooms);
 
         var dtos = categories.Select(c => new RoomCategoryResponseDTO
         {
