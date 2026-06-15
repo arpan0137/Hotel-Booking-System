@@ -8,6 +8,10 @@ public class RoomCategory
     public Hotel? Hotel { get; set; }
 
     public string Name { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string BedType { get; set; } = string.Empty;
+    public string ViewType { get; set; } = string.Empty;
+    public int RoomSizeSqFt { get; set; }
     public decimal PricePerNight { get; set; }
     public int Capacity { get; set; } = 2;
     public string Amenities { get; set; } = string.Empty;

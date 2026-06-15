@@ -5,11 +5,19 @@ import { Shield, ChevronLeft, ChevronRight, CheckCircle2, Users, Bed, Star, MapP
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import FormSelect from '../components/FormSelect'
+import RoomCategoryDetailsModal from '../components/RoomCategoryDetailsModal'
 import { useHotelDetails } from '../hooks/queries/useHotelDetails';
 import { useReviews } from '../hooks/queries/useReviews';
 import { useRoomCategories } from '../hooks/queries/useRoomCategories';
 import { useReviewMutation } from '../hooks/mutations/useReviewMutation';
 import { useCreateBookingMutation, useCreatePaymentOrderMutation, useVerifyPaymentMutation } from '../hooks/mutations/useBookingMutations';
+
+function formatLocalDate(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
 function HotelDetails() {
   const { id } = useParams()
@@ -19,6 +27,8 @@ function HotelDetails() {
   const [newRating, setNewRating] = useState(5)
   const [newComment, setNewComment] = useState('')
   const [activeCategoryImages, setActiveCategoryImages] = useState({})
+  const [roomDetailsOpen, setRoomDetailsOpen] = useState(false)
+  const [activeRoomCategory, setActiveRoomCategory] = useState(null)
 
   // Queries
   const { data: hotel, isLoading: loadingHotel, error: hotelError } = useHotelDetails(id)
@@ -91,13 +101,6 @@ function HotelDetails() {
       script.onerror = () => resolve(false);
       document.body.appendChild(script);
     });
-  };
-
-  const formatLocalDate = (date) => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
   };
 
   const handleBooking = async () => {
@@ -182,6 +185,19 @@ function HotelDetails() {
       toast.error('An error occurred. Please try again.');
       setBookingLoading(false);
     }
+  }
+
+  const handleOpenRoomDetails = (category) => {
+    setActiveRoomCategory(category)
+    setRoomDetailsOpen(true)
+  }
+
+  const handleSelectRoomFromModal = (category) => {
+    setSelectedCategoryId(category.id)
+    setRoomDetailsOpen(false)
+    window.setTimeout(() => {
+      document.getElementById('booking-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 120)
   }
 
   // Removed manual fetch functions as they are handled by React Query
@@ -366,7 +382,7 @@ function HotelDetails() {
                         borderColor: selectedCategoryId === c.id ? 'var(--color-gold)' : 'var(--color-border)',
                         boxShadow: selectedCategoryId === c.id ? 'var(--shadow-md)' : 'var(--shadow-sm)'
                       }}
-                      onClick={() => setSelectedCategoryId(c.id)}
+                      onClick={() => handleOpenRoomDetails(c)}
                     >
                       <div>
                         {c.images && c.images.length > 0 ? (
@@ -420,6 +436,9 @@ function HotelDetails() {
                           <div className="w-full h-44 bg-gray-50 flex items-center justify-center rounded-2xl mb-5 text-gray-400 text-sm font-medium border" style={{ borderColor: 'var(--color-border-subtle)' }}>No Image</div>
                         )}
                         <h3 className="text-lg font-bold mb-1" style={{ color: 'var(--color-text-primary)' }}>{c.name}</h3>
+                        <p className="text-sm leading-relaxed mb-3 line-clamp-2" style={{ color: 'var(--color-text-muted)' }}>
+                          {c.description || 'Tap to view room details, amenities, and live availability.'}
+                        </p>
                         <div className="text-xl font-bold mb-4" style={{ color: 'var(--color-primary)' }}>
                           ₹{c.pricePerNight.toLocaleString()} 
                           <span className="text-xs font-normal" style={{ color: 'var(--color-text-muted)' }}> / night</span>
@@ -440,6 +459,15 @@ function HotelDetails() {
                             )}
                           </div>
                         )}
+                        <div className="mt-4 flex items-center justify-between">
+                          <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--color-text-light)' }}>
+                            View details
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-sm font-semibold" style={{ color: 'var(--color-primary)' }}>
+                            Open
+                            <ChevronRight size={14} />
+                          </span>
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -544,6 +572,7 @@ function HotelDetails() {
         {/* Right Sidebar: Booking Card */}
         <div className="lg:col-span-4">
           <div 
+            id="booking-panel"
             className="rounded-[2rem] border p-8 sticky top-28"
             style={{
               background: 'var(--color-surface)',
@@ -681,6 +710,14 @@ function HotelDetails() {
           </div>
         </div>
       </div>
+
+      <RoomCategoryDetailsModal
+        open={roomDetailsOpen}
+        category={activeRoomCategory}
+        hotelName={hotel?.name}
+        onClose={() => setRoomDetailsOpen(false)}
+        onSelectRoom={handleSelectRoomFromModal}
+      />
     </div>
   )
 }

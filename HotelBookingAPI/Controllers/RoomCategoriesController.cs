@@ -30,22 +30,33 @@ public class RoomCategoriesController : ControllerBase
 
     // GET: api/RoomCategories/Hotel/{hotelId}
     [HttpGet("Hotel/{hotelId}")]
-    public async Task<IActionResult> GetRoomCategoriesByHotel(Guid hotelId)
+    public async Task<IActionResult> GetRoomCategoriesByHotel(Guid hotelId, [FromQuery] DateTime? date = null)
     {
         var categories = await _context.RoomCategories
             .Include(r => r.Images)
             .Where(r => r.HotelId == hotelId)
             .ToListAsync();
 
+        var targetDate = (date ?? DateTime.UtcNow).Date;
+        var categoryIds = categories.Select(c => c.Id).ToList();
+        var availabilityByCategory = await _context.DailyRoomInventories
+            .Where(inv => categoryIds.Contains(inv.RoomCategoryId) && inv.Date.Date == targetDate)
+            .ToDictionaryAsync(inv => inv.RoomCategoryId, inv => inv.AvailableRooms);
+
         var dtos = categories.Select(c => new RoomCategoryResponseDTO
         {
             Id = c.Id,
             HotelId = c.HotelId,
             Name = c.Name,
+            Description = c.Description,
+            BedType = c.BedType,
+            ViewType = c.ViewType,
+            RoomSizeSqFt = c.RoomSizeSqFt,
             PricePerNight = c.PricePerNight,
             Capacity = c.Capacity,
             Amenities = string.IsNullOrEmpty(c.Amenities) ? new List<string>() : c.Amenities.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(a => a.Trim()).ToList(),
             TotalRooms = c.TotalRooms,
+            AvailableRooms = availabilityByCategory.TryGetValue(c.Id, out var availableRooms) ? availableRooms : c.TotalRooms,
             Images = c.Images.Select(i => new RoomImageResponseDTO
             {
                 Id = i.Id,
@@ -74,6 +85,10 @@ public class RoomCategoriesController : ControllerBase
         {
             HotelId = hotelId,
             Name = dto.Name,
+            Description = dto.Description,
+            BedType = dto.BedType,
+            ViewType = dto.ViewType,
+            RoomSizeSqFt = dto.RoomSizeSqFt,
             PricePerNight = dto.PricePerNight,
             Capacity = dto.Capacity,
             Amenities = dto.Amenities,
@@ -109,6 +124,10 @@ public class RoomCategoriesController : ControllerBase
         if (userRole == "hotel_admin" && category.Hotel?.OwnerId != userId) return Forbid();
 
         category.Name = dto.Name;
+        category.Description = dto.Description;
+        category.BedType = dto.BedType;
+        category.ViewType = dto.ViewType;
+        category.RoomSizeSqFt = dto.RoomSizeSqFt;
         category.PricePerNight = dto.PricePerNight;
         category.Capacity = dto.Capacity;
         category.Amenities = dto.Amenities;

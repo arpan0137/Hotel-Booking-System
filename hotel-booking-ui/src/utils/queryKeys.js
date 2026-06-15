@@ -21,7 +21,11 @@ export const queryKeys = {
     hotel: (hotelId) => ['reviews', 'hotel', hotelId],
   },
   roomCategories: {
-    hotel: (hotelId) => ['roomCategories', 'hotel', hotelId],
+    hotel: (hotelId, availabilityDate = null) => (
+      availabilityDate
+        ? ['roomCategories', 'hotel', hotelId, availabilityDate]
+        : ['roomCategories', 'hotel', hotelId]
+    ),
   },
   users: {
     profile: ['users', 'profile'],

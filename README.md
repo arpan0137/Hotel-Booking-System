@@ -36,8 +36,9 @@ A full-stack hotel booking and management platform built with **ASP.NET Core 8 W
 - Hotel attributes: name, city, price, description, amenities, star category, ratings
 
 ### Room Categories
-- Multiple room types per hotel (name, capacity, price, amenities, images)
+- Multiple room types per hotel (name, description, bed type, view type, room size, capacity, price, amenities, images)
 - Daily room inventory tracking for date-based availability
+- Rich room-category modal on the hotel details page with image carousel and direct selection into booking
 
 ### Search & Booking
 - City search with filters: price range, minimum rating, amenities, dates, room count

@@ -30,6 +30,10 @@ function ManageRooms() {
   const [formData, setFormData] = useState({
     id: null,
     name: '',
+    description: '',
+    bedType: '',
+    viewType: '',
+    roomSizeSqFt: '',
     pricePerNight: '',
     capacity: 2,
     amenities: '',
@@ -102,6 +106,10 @@ function ManageRooms() {
     
     const payload = {
       name: formData.name,
+      description: formData.description,
+      bedType: formData.bedType,
+      viewType: formData.viewType,
+      roomSizeSqFt: Number(formData.roomSizeSqFt) || 0,
       pricePerNight: Number(formData.pricePerNight),
       capacity: Number(formData.capacity),
       amenities: formData.amenities,
@@ -150,6 +158,10 @@ function ManageRooms() {
     setFormData({
       id: category.id,
       name: category.name,
+      description: category.description || '',
+      bedType: category.bedType || '',
+      viewType: category.viewType || '',
+      roomSizeSqFt: category.roomSizeSqFt || '',
       pricePerNight: category.pricePerNight,
       capacity: category.capacity,
       amenities: category.amenities ? category.amenities.join(', ') : '',
@@ -164,6 +176,10 @@ function ManageRooms() {
     setFormData({
       id: null,
       name: '',
+      description: '',
+      bedType: '',
+      viewType: '',
+      roomSizeSqFt: '',
       pricePerNight: '',
       capacity: 2,
       amenities: '',
@@ -316,6 +332,21 @@ function ManageRooms() {
                   </div>
                   <div className="flex items-center text-sm gap-4 mb-5" style={{ color: 'var(--color-text-muted)' }}>
                     <span className="flex items-center gap-1.5 font-medium"><Users size={15} /> Up to {c.capacity} Guests</span>
+                    <span className="flex items-center gap-1.5 font-medium"><Bed size={15} /> {c.bedType || 'Bed not set'}</span>
+                  </div>
+                  <p className="text-sm leading-relaxed mb-4 line-clamp-2" style={{ color: 'var(--color-text-muted)' }}>
+                    {c.description || 'Add detailed room information so guests can understand the experience at a glance.'}
+                  </p>
+                  <div className="flex flex-wrap gap-2 mb-5">
+                    <span className="text-xs px-2.5 py-1 rounded-lg border font-medium" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-border-subtle)', color: 'var(--color-text-secondary)' }}>
+                      {c.viewType || 'View not set'}
+                    </span>
+                    <span className="text-xs px-2.5 py-1 rounded-lg border font-medium" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-border-subtle)', color: 'var(--color-text-secondary)' }}>
+                      {c.roomSizeSqFt ? `${c.roomSizeSqFt} sq ft` : 'Room size not set'}
+                    </span>
+                    <span className="text-xs px-2.5 py-1 rounded-lg border font-medium" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-border-subtle)', color: 'var(--color-text-secondary)' }}>
+                      {c.totalRooms} total rooms
+                    </span>
                   </div>
                   
                   {c.amenities && c.amenities.length > 0 && (
@@ -355,7 +386,7 @@ function ManageRooms() {
       {showModal && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div 
-            className="rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+            className="rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto"
             style={{
               background: 'var(--color-surface)',
               boxShadow: 'var(--shadow-2xl)',
@@ -380,6 +411,29 @@ function ManageRooms() {
                 <div>
                   <label className="input-label">Max Guest Capacity</label>
                   <input required type="number" name="capacity" min="1" value={formData.capacity} onChange={handleInputChange} className="input" />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="input-label">Description</label>
+                  <textarea
+                    name="description"
+                    value={formData.description}
+                    onChange={handleInputChange}
+                    placeholder="Describe the room experience, layout, and guest highlights."
+                    className="input resize-none"
+                    rows={3}
+                  />
+                </div>
+                <div>
+                  <label className="input-label">Bed Type</label>
+                  <input name="bedType" value={formData.bedType} onChange={handleInputChange} placeholder="King Bed" className="input" />
+                </div>
+                <div>
+                  <label className="input-label">View Type</label>
+                  <input name="viewType" value={formData.viewType} onChange={handleInputChange} placeholder="Sea View" className="input" />
+                </div>
+                <div>
+                  <label className="input-label">Room Size (sq ft)</label>
+                  <input type="number" min="0" name="roomSizeSqFt" value={formData.roomSizeSqFt} onChange={handleInputChange} placeholder="420" className="input" />
                 </div>
                 <div>
                   <label className="input-label">Total Rooms in This Category</label>
