@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { Shield, ChevronLeft, ChevronRight, CheckCircle2, Users, Bed, Star, MapPin, CalendarDays, ArrowLeft } from 'lucide-react'
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
+import FormSelect from '../components/FormSelect'
 import { useHotelDetails } from '../hooks/queries/useHotelDetails';
 import { useReviews } from '../hooks/queries/useReviews';
 import { useRoomCategories } from '../hooks/queries/useRoomCategories';
@@ -17,6 +18,7 @@ function HotelDetails() {
   const [selectedCategoryId, setSelectedCategoryId] = useState('')
   const [newRating, setNewRating] = useState(5)
   const [newComment, setNewComment] = useState('')
+  const [activeCategoryImages, setActiveCategoryImages] = useState({})
 
   // Queries
   const { data: hotel, isLoading: loadingHotel, error: hotelError } = useHotelDetails(id)
@@ -28,11 +30,22 @@ function HotelDetails() {
   const { mutateAsync: createPaymentOrder } = useCreatePaymentOrderMutation()
   const { mutateAsync: verifyPayment } = useVerifyPaymentMutation()
 
+  // Sort room categories by price ascending (lowest price first)
+  const sortedRoomCategories = [...roomCategories].sort((a, b) => a.pricePerNight - b.pricePerNight);
+
+  // Combined gallery images
+  const allGalleryImages = [
+    ...(hotel?.images || []).map(img => ({ ...img, source: 'hotel' })),
+    ...sortedRoomCategories.flatMap(cat => 
+      (cat.images || []).map(img => ({ ...img, source: `room: ${cat.name}` }))
+    )
+  ]
+
   useEffect(() => {
-    if (roomCategories.length > 0 && !selectedCategoryId) {
-      setSelectedCategoryId(roomCategories[0].id)
+    if (sortedRoomCategories.length > 0 && !selectedCategoryId) {
+      setSelectedCategoryId(sortedRoomCategories[0].id)
     }
-  }, [roomCategories, selectedCategoryId])
+  }, [sortedRoomCategories, selectedCategoryId])
 
   useEffect(() => {
     if (hotel?.imageUrl && !activeImage) {
@@ -174,17 +187,17 @@ function HotelDetails() {
   // Removed manual fetch functions as they are handled by React Query
 
   const handleNext = () => {
-    if (!hotel?.images?.length) return
-    const currentIndex = hotel.images.findIndex(img => img.imageUrl === activeImage)
-    const nextIndex = (currentIndex + 1) % hotel.images.length
-    setActiveImage(hotel.images[nextIndex].imageUrl)
+    if (!allGalleryImages.length) return
+    const currentIndex = allGalleryImages.findIndex(img => img.imageUrl === activeImage)
+    const nextIndex = (currentIndex + 1) % allGalleryImages.length
+    setActiveImage(allGalleryImages[nextIndex].imageUrl)
   }
 
   const handlePrev = () => {
-    if (!hotel?.images?.length) return
-    const currentIndex = hotel.images.findIndex(img => img.imageUrl === activeImage)
-    const prevIndex = (currentIndex - 1 + hotel.images.length) % hotel.images.length
-    setActiveImage(hotel.images[prevIndex].imageUrl)
+    if (!allGalleryImages.length) return
+    const currentIndex = allGalleryImages.findIndex(img => img.imageUrl === activeImage)
+    const prevIndex = (currentIndex - 1 + allGalleryImages.length) % allGalleryImages.length
+    setActiveImage(allGalleryImages[prevIndex].imageUrl)
   }
 
   const handleSubmitReview = async (e) => {
@@ -212,20 +225,20 @@ function HotelDetails() {
 
   if (loadingHotel) {
     return (
-      <div className="text-center py-40">
-        <div className="inline-block w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
-        <p className="text-gray-500 mt-6 font-medium">Loading premium experience...</p>
+      <div className="container-xl" style={{ paddingTop: '10rem', paddingBottom: '10rem', textAlign: 'center' }}>
+        <div className="inline-block w-12 h-12 border-4 border-slate-200 border-t-amber-600 rounded-full animate-spin mb-6"></div>
+        <p className="text-body mt-2 font-medium">Loading premium experience...</p>
       </div>
     )
   }
 
   if (hotelError || !hotel) {
     return (
-      <div className="text-center py-40">
-        <p className="text-gray-500 mb-6 text-xl">{'Hotel not found.'}</p>
+      <div className="container-xl" style={{ paddingTop: '10rem', paddingBottom: '10rem', textAlign: 'center' }}>
+        <p className="text-body mb-6 text-xl">Hotel not found.</p>
         <button
           onClick={() => navigate('/')}
-          className="bg-indigo-600 text-white px-8 py-3 rounded-2xl font-bold transition-all shadow-xl shadow-indigo-600/20 active:scale-95 cursor-pointer border-none"
+          className="btn btn-primary px-8 py-3.5"
         >
           Go back to search
         </button>
@@ -236,13 +249,16 @@ function HotelDetails() {
   const fallbackImage = `https://picsum.photos/seed/${hotel.id}/800/400`
 
   return (
-    <div className="max-w-6xl mx-auto px-6 py-32">
-      {/* Back */}
+    <div className="container-xl page-enter" style={{ paddingTop: '6rem', paddingBottom: '4rem' }}>
+      {/* Back to Explore */}
       <button
         onClick={() => navigate(-1)}
-        className="group flex items-center gap-2 text-sm font-bold text-gray-400 hover:text-indigo-400 mb-10 transition-colors cursor-pointer bg-transparent border-none p-0"
+        className="group flex items-center gap-2.5 text-sm font-semibold transition-colors cursor-pointer bg-transparent border-none p-0 mb-10"
+        style={{ color: 'var(--color-text-muted)' }}
       >
-        <span className="w-8 h-8 rounded-full border border-gray-100 flex items-center justify-center group-hover:border-indigo-400"><ArrowLeft size={16} /></span>
+        <span className="w-8 h-8 rounded-full border border-gray-100 flex items-center justify-center transition-all group-hover:border-amber-400 group-hover:text-amber-500">
+          <ArrowLeft size={14} />
+        </span>
         Back to Explore
       </button>
 
@@ -250,7 +266,7 @@ function HotelDetails() {
         {/* Left Content */}
         <div className="lg:col-span-8">
           {/* Gallery */}
-          <div className="relative group aspect-[16/10] w-full rounded-[2.5rem] overflow-hidden shadow-2xl bg-white mb-6 border border-white/20">
+          <div className="relative group aspect-[16/10] w-full rounded-[2rem] overflow-hidden shadow-xl bg-white mb-6 border" style={{ borderColor: 'var(--color-border)' }}>
             <img
               src={activeImage || fallbackImage}
               alt={hotel.name}
@@ -259,37 +275,48 @@ function HotelDetails() {
             />
 
             {/* Navigation Arrows */}
-            {hotel.images && hotel.images.length > 1 && (
+            {allGalleryImages.length > 1 && (
               <>
                 <button 
-                   type="button"
+                  type="button"
                   onClick={handlePrev}
-                  className="absolute left-6 top-1/2 -translate-y-1/2 w-12 h-12 glass hover:bg-white flex items-center justify-center rounded-2xl shadow-xl transition-all opacity-0 group-hover:opacity-100 cursor-pointer border-none"
+                  className="absolute left-6 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center rounded-2xl shadow-xl transition-all opacity-0 group-hover:opacity-100 cursor-pointer border-none"
+                  style={{ background: 'rgba(255, 255, 255, 0.95)' }}
                 >
-                  <ChevronLeft className="text-gray-900" size={24} />
+                  <ChevronLeft className="text-gray-900" size={22} />
                 </button>
                 <button 
                   type="button"
                   onClick={handleNext}
-                  className="absolute right-6 top-1/2 -translate-y-1/2 w-12 h-12 glass hover:bg-white flex items-center justify-center rounded-2xl shadow-xl transition-all opacity-0 group-hover:opacity-100 cursor-pointer border-none"
+                  className="absolute right-6 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center rounded-2xl shadow-xl transition-all opacity-0 group-hover:opacity-100 cursor-pointer border-none"
+                  style={{ background: 'rgba(255, 255, 255, 0.95)' }}
                 >
-                  <ChevronRight className="text-gray-900" size={24} />
+                  <ChevronRight className="text-gray-900" size={22} />
                 </button>
               </>
             )}
           </div>
           
-          {hotel.images && hotel.images.length > 0 && (
+          {allGalleryImages.length > 0 && (
             <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide mb-12">
-              {hotel.images.map((img, idx) => (
+              {allGalleryImages.map((img, idx) => (
                 <button
                   key={img.id || idx}
                   onClick={() => setActiveImage(img.imageUrl)}
-                  className={`flex-shrink-0 w-24 h-24 rounded-2xl overflow-hidden border-2 transition-all duration-300 ${
-                    activeImage === img.imageUrl ? 'border-indigo-600 scale-95 shadow-lg' : 'border-transparent opacity-60 hover:opacity-100'
+                  className={`flex-shrink-0 w-20 h-20 rounded-2xl overflow-hidden border-2 transition-all duration-300 relative ${
+                    activeImage === img.imageUrl ? 'scale-95 shadow-md' : 'opacity-60 hover:opacity-100'
                   }`}
+                  style={{ borderColor: activeImage === img.imageUrl ? 'var(--color-gold)' : 'transparent' }}
                 >
                   <img src={img.imageUrl} className="w-full h-full object-cover" />
+                  {img.source && img.source.startsWith('room') && (
+                    <span 
+                      className="absolute top-1 right-1 text-[8px] font-bold px-1.5 py-0.5 rounded bg-black/60 text-white"
+                      title={img.source}
+                    >
+                      Room
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -298,57 +325,122 @@ function HotelDetails() {
           {/* Description & Amenities */}
           <div className="space-y-12 mb-16">
             <div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">About this property</h2>
-              <p className="text-gray-600 text-lg leading-relaxed font-light">
+              <h2 className="text-section-title font-heading mb-4" style={{ color: 'var(--color-text-primary)' }}>
+                About this property
+              </h2>
+              <p className="text-body text-base leading-relaxed">
                 {hotel.description || 'Experience ultimate luxury and comfort at this premium destination. Perfect for both leisure and business travelers seeking exceptional service and world-class amenities.'}
               </p>
             </div>
 
             <div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-6">Offered Amenities</h2>
+              <h2 className="text-section-title font-heading mb-6" style={{ color: 'var(--color-text-primary)' }}>
+                Offered Amenities
+              </h2>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                 {hotel.amenities?.map((a) => (
-                  <div key={a} className="flex items-center gap-3 px-6 py-4 bg-white border border-gray-100 rounded-2xl shadow-sm">
-                    <CheckCircle2 size={16} className="text-indigo-600" />
-                    <span className="text-sm font-semibold text-gray-700">{a}</span>
+                  <div 
+                    key={a} 
+                    className="flex items-center gap-3 px-6 py-4 rounded-2xl border transition-all duration-300 hover:shadow-sm"
+                    style={{ background: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
+                  >
+                    <CheckCircle2 size={16} style={{ color: 'var(--color-gold)' }} />
+                    <span className="text-sm font-semibold" style={{ color: 'var(--color-text-secondary)' }}>{a}</span>
                   </div>
                 ))}
               </div>
             </div>
             
-            {roomCategories.length > 0 && (
-              <div className="pt-8">
-                <h2 className="text-2xl font-bold text-gray-900 mb-6">Available Room Types</h2>
+            {sortedRoomCategories.length > 0 && (
+              <div className="pt-4">
+                <h2 className="text-section-title font-heading mb-6" style={{ color: 'var(--color-text-primary)' }}>
+                  Available Rooms & Suites
+                </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {roomCategories.map(c => (
+                  {sortedRoomCategories.map(c => (
                     <div 
                       key={c.id} 
-                      className={`border-2 ${selectedCategoryId === c.id ? 'border-indigo-500 ring-4 ring-indigo-500/10' : 'border-gray-100 hover:border-indigo-200'} rounded-3xl p-6 bg-white shadow-sm cursor-pointer transition-all`} 
+                      className="border-2 rounded-3xl p-6 cursor-pointer transition-all duration-300 flex flex-col justify-between" 
+                      style={{
+                        background: 'var(--color-surface)',
+                        borderColor: selectedCategoryId === c.id ? 'var(--color-gold)' : 'var(--color-border)',
+                        boxShadow: selectedCategoryId === c.id ? 'var(--shadow-md)' : 'var(--shadow-sm)'
+                      }}
                       onClick={() => setSelectedCategoryId(c.id)}
                     >
-                      {c.images && c.images.length > 0 ? (
-                        <img src={c.images[0].imageUrl} alt={c.name} className="w-full h-48 object-cover rounded-2xl mb-5 shadow-sm" />
-                      ) : (
-                        <div className="w-full h-48 bg-gray-50 flex items-center justify-center rounded-2xl mb-5 text-gray-400">No Image</div>
-                      )}
-                      <div className="flex justify-between items-start mb-2">
-                        <h3 className="text-xl font-bold text-gray-900">{c.name}</h3>
-                      </div>
-                      <div className="text-indigo-600 font-bold text-2xl mb-4">₹{c.pricePerNight} <span className="text-sm text-gray-400 font-normal">/ night</span></div>
-                      <div className="flex gap-4 text-gray-500 text-sm mb-5 font-medium">
-                        <span className="flex items-center gap-1"><Users size={16} /> Up to {c.capacity}</span>
-                        <span className="flex items-center gap-1"><Bed size={16} /> {c.totalRooms} Rooms</span>
-                      </div>
-                      {c.amenities && c.amenities.length > 0 && (
-                        <div className="flex flex-wrap gap-2 pt-4 border-t border-gray-50">
-                          {c.amenities.slice(0, 3).map((a, idx) => (
-                            <span key={idx} className="bg-gray-50 text-gray-600 text-xs px-3 py-1.5 rounded-lg font-medium">{a}</span>
-                          ))}
-                          {c.amenities.length > 3 && (
-                            <span className="text-gray-400 text-xs px-2 py-1.5 font-medium">+{c.amenities.length - 3}</span>
-                          )}
+                      <div>
+                        {c.images && c.images.length > 0 ? (
+                          <div className="relative w-full h-44 mb-5 rounded-2xl overflow-hidden group/img">
+                            <img
+                              src={c.images[activeCategoryImages[c.id] || 0]?.imageUrl}
+                              alt={c.name}
+                              className="w-full h-full object-cover shadow-sm transition-opacity duration-300"
+                            />
+                            {c.images.length > 1 && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const currentIndex = activeCategoryImages[c.id] || 0;
+                                    const prevIndex = (currentIndex - 1 + c.images.length) % c.images.length;
+                                    setActiveCategoryImages(prev => ({ ...prev, [c.id]: prevIndex }));
+                                  }}
+                                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-xl shadow-md transition-all opacity-0 group-hover/img:opacity-100 cursor-pointer border-none bg-white/95 hover:bg-white text-slate-800 hover:text-black z-10"
+                                >
+                                  <ChevronLeft size={16} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const currentIndex = activeCategoryImages[c.id] || 0;
+                                    const nextIndex = (currentIndex + 1) % c.images.length;
+                                    setActiveCategoryImages(prev => ({ ...prev, [c.id]: nextIndex }));
+                                  }}
+                                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-xl shadow-md transition-all opacity-0 group-hover/img:opacity-100 cursor-pointer border-none bg-white/95 hover:bg-white text-slate-800 hover:text-black z-10"
+                                >
+                                  <ChevronRight size={16} />
+                                </button>
+                                <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex gap-1.5 bg-black/40 px-2.5 py-1 rounded-full z-10">
+                                  {c.images.map((_, idx) => (
+                                    <span
+                                      key={idx}
+                                      className="w-1.5 h-1.5 rounded-full transition-all"
+                                      style={{
+                                        background: (activeCategoryImages[c.id] || 0) === idx ? 'white' : 'rgba(255,255,255,0.4)'
+                                      }}
+                                    />
+                                  ))}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="w-full h-44 bg-gray-50 flex items-center justify-center rounded-2xl mb-5 text-gray-400 text-sm font-medium border" style={{ borderColor: 'var(--color-border-subtle)' }}>No Image</div>
+                        )}
+                        <h3 className="text-lg font-bold mb-1" style={{ color: 'var(--color-text-primary)' }}>{c.name}</h3>
+                        <div className="text-xl font-bold mb-4" style={{ color: 'var(--color-primary)' }}>
+                          ₹{c.pricePerNight.toLocaleString()} 
+                          <span className="text-xs font-normal" style={{ color: 'var(--color-text-muted)' }}> / night</span>
                         </div>
-                      )}
+                      </div>
+                      <div>
+                        <div className="flex gap-4 text-sm mb-5 font-medium" style={{ color: 'var(--color-text-muted)' }}>
+                          <span className="flex items-center gap-1.5"><Users size={15} /> Up to {c.capacity} guests</span>
+                          <span className="flex items-center gap-1.5"><Bed size={15} /> {c.totalRooms} Rooms</span>
+                        </div>
+                        {c.amenities && c.amenities.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 pt-4 border-t" style={{ borderColor: 'var(--color-border-subtle)' }}>
+                            {c.amenities.slice(0, 3).map((a, idx) => (
+                              <span key={idx} className="text-xs px-2.5 py-1 rounded-lg font-semibold" style={{ background: 'var(--color-bg)', color: 'var(--color-text-secondary)', border: '1px solid var(--color-border-subtle)' }}>{a}</span>
+                            ))}
+                            {c.amenities.length > 3 && (
+                              <span className="text-xs px-1.5 py-1 font-semibold" style={{ color: 'var(--color-text-light)' }}>+{c.amenities.length - 3}</span>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -357,46 +449,55 @@ function HotelDetails() {
           </div>
 
           {/* Reviews Section */}
-          <div className="pt-12 border-t border-gray-100">
+          <div className="pt-12 border-t" style={{ borderColor: 'var(--color-border)' }}>
             <div className="flex items-center justify-between mb-10">
               <div>
-                <h2 className="text-2xl font-bold text-gray-900">Guest Reviews</h2>
-                <p className="text-gray-500 text-sm">{hotel.reviewCount} reviews so far</p>
+                <h2 className="text-section-title font-heading" style={{ color: 'var(--color-text-primary)' }}>Guest Reviews</h2>
+                <p className="text-xs font-bold uppercase tracking-wider mt-1" style={{ color: 'var(--color-text-light)' }}>{hotel.reviewCount} reviews so far</p>
               </div>
-              <div className="flex items-center gap-3 bg-indigo-50 px-6 py-3 rounded-2xl">
-                <span className="text-2xl font-bold text-indigo-600">{hotel.rating.toFixed(1)}</span>
-                <Star size={20} className="text-indigo-400 fill-indigo-400" />
+              <div 
+                className="flex items-center gap-2.5 px-5 py-3 rounded-2xl border"
+                style={{ background: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
+              >
+                <span className="text-2xl font-bold" style={{ color: 'var(--color-primary)' }}>{hotel.rating.toFixed(1)}</span>
+                <Star size={18} className="fill-amber-400 text-amber-400" />
               </div>
             </div>
 
             {/* Post Review Form */}
-            <form onSubmit={handleSubmitReview} className="glass rounded-3xl p-8 mb-12 border border-white/40 shadow-xl">
-              <h3 className="text-lg font-bold text-gray-800 mb-6">Leave a Review</h3>
-              <div className="flex items-center gap-2 mb-6">
+            <form 
+              onSubmit={handleSubmitReview} 
+              className="rounded-3xl p-8 mb-12 border"
+              style={{
+                background: 'var(--color-surface)',
+                borderColor: 'var(--color-border)',
+                boxShadow: 'var(--shadow-md)'
+              }}
+            >
+              <h3 className="text-base font-bold mb-4 uppercase tracking-wider" style={{ color: 'var(--color-text-secondary)' }}>Leave a Review</h3>
+              <div className="flex items-center gap-1.5 mb-6">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
                     key={star}
                     type="button"
                     onClick={() => setNewRating(star)}
-                    className={`text-2xl cursor-pointer transition-transform hover:scale-110 ${
-                      star <= newRating ? 'text-yellow-400' : 'text-gray-200'
-                    }`}
+                    className="text-2xl cursor-pointer transition-transform hover:scale-110 p-0 border-none bg-transparent"
                   >
-                    <Star size={24} className={star <= newRating ? 'fill-yellow-400' : ''} />
+                    <Star size={24} className={star <= newRating ? 'fill-amber-400 text-amber-400' : 'text-gray-200'} />
                   </button>
                 ))}
               </div>
               <textarea
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
-                placeholder="Share your experience..."
+                placeholder="Share your premium stay experience..."
                 required
-                className="w-full p-6 bg-white/50 border border-gray-100 rounded-2xl focus:ring-2 focus:ring-indigo-500/20 outline-none h-32 mb-6 text-sm"
+                className="input h-32 mb-6 resize-none"
               ></textarea>
               <button
                 type="submit"
                 disabled={submitting}
-                className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-10 py-4 rounded-xl transition-all shadow-lg shadow-indigo-600/20 disabled:bg-gray-300"
+                className="btn btn-primary px-8"
               >
                 {submitting ? 'Submitting...' : 'Post Review'}
               </button>
@@ -408,24 +509,31 @@ function HotelDetails() {
                 <p className="text-gray-400 italic text-center py-10">No reviews yet. Be the first to share your thoughts!</p>
               ) : (
                 reviews.map((review) => (
-                  <div key={review.id} className="bg-white p-8 rounded-3xl border border-gray-50 shadow-sm">
+                  <div 
+                    key={review.id} 
+                    className="p-8 rounded-3xl border"
+                    style={{ background: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
+                  >
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-xs">
+                        <div 
+                          className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs"
+                          style={{ backgroundColor: 'rgba(30, 58, 138, 0.08)', color: 'var(--color-primary)' }}
+                        >
                           {review.userName.charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <p className="text-sm font-bold text-gray-800">{review.userName}</p>
-                          <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">
+                          <p className="text-sm font-bold" style={{ color: 'var(--color-text-primary)' }}>{review.userName}</p>
+                          <p className="text-[10px] font-bold uppercase tracking-widest mt-0.5" style={{ color: 'var(--color-text-light)' }}>
                             {new Date(review.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
                           </p>
                         </div>
                       </div>
-                      <div className="flex text-yellow-400 text-xs">
-                        {[...Array(review.rating)].map((_, i) => <Star key={i} size={12} className="fill-yellow-400" />)}
+                      <div className="flex text-amber-400 gap-0.5">
+                        {[...Array(review.rating)].map((_, i) => <Star key={i} size={12} className="fill-amber-400 text-amber-400" />)}
                       </div>
                     </div>
-                    <p className="text-gray-600 text-sm leading-relaxed">{review.comment}</p>
+                    <p className="text-body text-sm leading-relaxed">{review.comment}</p>
                   </div>
                 ))
               )}
@@ -435,59 +543,60 @@ function HotelDetails() {
 
         {/* Right Sidebar: Booking Card */}
         <div className="lg:col-span-4">
-          <div className="glass rounded-[2.5rem] border border-white/40 shadow-2xl p-8">
+          <div 
+            className="rounded-[2rem] border p-8 sticky top-28"
+            style={{
+              background: 'var(--color-surface)',
+              borderColor: 'var(--color-border)',
+              boxShadow: 'var(--shadow-xl)'
+            }}
+          >
             <div className="flex justify-between items-start mb-6">
-              <span className="px-3 py-1 bg-indigo-100 text-indigo-700 text-[10px] font-bold uppercase tracking-widest rounded-lg">
+              <span className="badge badge-gold">
                 Verified Property
               </span>
-              <div className="flex items-center gap-1 bg-yellow-50 px-3 py-1 rounded-lg">
-                <Star size={14} className="text-yellow-500 fill-yellow-500" />
-                <span className="text-gray-900 font-bold text-sm">{hotel.rating.toFixed(1)}</span>
+              <div 
+                className="flex items-center gap-1 px-3 py-1 rounded-lg border text-xs font-bold"
+                style={{ background: 'var(--color-bg)', borderColor: 'var(--color-border-subtle)', color: 'var(--color-text-primary)' }}
+              >
+                <Star size={13} className="text-amber-500 fill-amber-500" />
+                <span>{hotel.rating.toFixed(1)}</span>
               </div>
             </div>
 
-            <h1 className="text-3xl font-bold text-gray-900 mb-2 leading-tight">{hotel.name}</h1>
-            <p className="text-gray-500 text-sm mb-10 flex items-center gap-1 font-medium">
-              <MapPin size={16} className="text-indigo-400" /> {hotel.location}
+            <h1 className="text-2xl font-bold font-heading mb-2 leading-tight" style={{ color: 'var(--color-text-primary)' }}>{hotel.name}</h1>
+            <p className="text-sm mb-8 flex items-center gap-1.5 font-medium" style={{ color: 'var(--color-text-muted)' }}>
+              <MapPin size={15} style={{ color: 'var(--color-gold)' }} /> {hotel.location}
             </p>
 
-            <div className="pt-8 border-t border-white/20">
+            <div className="pt-6 border-t" style={{ borderColor: 'var(--color-border)' }}>
               <div className="flex items-end justify-between mb-8">
                 <div>
-                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">
-                    {roomCategories.length > 0 ? (selectedCategoryId ? 'Selected Room' : 'Starting from') : 'Starting from'}
+                  <p className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--color-text-light)' }}>
+                    {sortedRoomCategories.length > 0 ? (selectedCategoryId ? 'Selected Room' : 'Starting from') : 'Starting from'}
                   </p>
-                  <span className="text-4xl font-bold text-gray-900">
-                    ₹{selectedCategoryId && roomCategories.length > 0 
-                      ? roomCategories.find(c => c.id === selectedCategoryId)?.pricePerNight?.toLocaleString() 
+                  <span className="text-3xl font-bold" style={{ color: 'var(--color-text-primary)' }}>
+                    ₹{selectedCategoryId && sortedRoomCategories.length > 0 
+                      ? sortedRoomCategories.find(c => c.id === selectedCategoryId)?.pricePerNight?.toLocaleString() 
                       : hotel.pricePerNight.toLocaleString()}
                   </span>
-                  <span className="text-gray-400 text-sm font-medium"> / night</span>
+                  <span className="text-sm font-medium" style={{ color: 'var(--color-text-muted)' }}> / night</span>
                 </div>
               </div>
 
-              <div className="space-y-4 mb-8">
-                {roomCategories.length > 0 && (
-                  <div className="flex flex-col gap-2">
-                    <label className="text-xs font-bold text-gray-500 uppercase tracking-widest cursor-pointer">Room Type</label>
-                    <div className="relative">
-                      <select 
-                        value={selectedCategoryId} 
-                        onChange={(e) => setSelectedCategoryId(e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all text-sm font-medium cursor-pointer appearance-none"
-                      >
-                        {roomCategories.map(c => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">▼</span>
-                    </div>
+              <div className="space-y-5 mb-8">
+                {sortedRoomCategories.length > 0 && (
+                  <div className="flex flex-col gap-1.5">
+                    <FormSelect
+                      label="Room Type"
+                      value={selectedCategoryId}
+                      onChange={id => setSelectedCategoryId(id)}
+                      options={sortedRoomCategories.map(c => ({ value: c.id, label: c.name }))}
+                    />
                   </div>
                 )}
-                <div className="flex flex-col gap-2">
-                  <label className="text-xs font-bold text-gray-500 uppercase tracking-widest cursor-pointer">Stay Dates (Range)</label>
+                <div className="flex flex-col gap-1.5">
+                  <label className="input-label">Stay Dates (Range)</label>
                   <div className="relative group" onClickCapture={(e) => {
                     if (!localStorage.getItem('token')) {
                       e.stopPropagation();
@@ -503,20 +612,20 @@ function HotelDetails() {
                       endDate={endDate}
                       selectsRange
                       minDate={new Date()}
-                      placeholderText="Select Check-in and Check-out"
-                      className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all text-sm font-medium cursor-pointer"
+                      placeholderText="Select check-in & check-out"
+                      className="input cursor-pointer font-medium"
                       dateFormat="MMM dd, yyyy"
                       onKeyDown={(e) => e.preventDefault()}
                       wrapperClassName="w-full"
                       popperPlacement="bottom"
                       monthsShown={1}
                     />
-                    <CalendarDays size={18} className="absolute right-4 top-1/2 -translate-y-1/2 text-indigo-400 pointer-events-none" />
+                    <CalendarDays size={16} className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--color-gold)' }} />
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-2">
-                  <label htmlFor="rooms" className="text-xs font-bold text-gray-500 uppercase tracking-widest cursor-pointer">Rooms</label>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="rooms" className="input-label">Rooms Required</label>
                   <input 
                     id="rooms"
                     type="number" 
@@ -531,17 +640,17 @@ function HotelDetails() {
                     onBlur={() => {
                       if (!rooms || rooms < 1) setRooms(1);
                     }}
-                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all text-sm font-medium"
+                    className="input font-medium"
                   />
                 </div>
               </div>
 
               {hotel.cancellationType && hotel.cancellationType !== 'None' && (
-                <div className="mb-6 p-4 bg-gray-50 rounded-2xl border border-gray-100 text-sm">
-                  <h4 className="font-bold text-gray-900 mb-2 flex items-center gap-2">
-                    <Shield size={16} className="text-gray-700" /> Cancellation Policy
+                <div className="mb-6 p-4 rounded-2xl border text-xs leading-relaxed" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-border-subtle)' }}>
+                  <h4 className="font-bold mb-1.5 flex items-center gap-1.5 text-sm" style={{ color: 'var(--color-text-primary)' }}>
+                    <Shield size={14} style={{ color: 'var(--color-gold)' }} /> Cancellation Policy
                   </h4>
-                  <p className="text-gray-600">
+                  <p style={{ color: 'var(--color-text-secondary)' }}>
                     {hotel.cancellationType === 'Free24H' && "Free cancellation up to 24 hours before check-in. Non-refundable thereafter."}
                     {hotel.cancellationType === 'Partial50' && "50% refund anytime before check-in."}
                     {hotel.cancellationType === 'NonRefundable' && "Non-refundable. You will not receive a refund if you cancel."}
@@ -551,16 +660,16 @@ function HotelDetails() {
               )}
 
               {calculateTotal() > 0 && (
-                <div className="mb-6 p-4 bg-indigo-50 rounded-2xl flex justify-between items-center border border-indigo-100">
-                  <span className="text-indigo-900 font-semibold">Total Price</span>
-                  <span className="text-indigo-700 font-bold text-xl">₹{calculateTotal().toLocaleString()}</span>
+                <div className="mb-6 p-4 rounded-2xl flex justify-between items-center border" style={{ background: 'rgba(184, 149, 42, 0.05)', borderColor: 'rgba(184, 149, 42, 0.15)' }}>
+                  <span className="font-bold text-sm" style={{ color: 'var(--color-primary)' }}>Total Pricing</span>
+                  <span className="font-bold text-xl" style={{ color: 'var(--color-gold)' }}>₹{calculateTotal().toLocaleString()}</span>
                 </div>
               )}
 
               <button
                 disabled={hotel.availableRooms === 0 || bookingLoading}
                 onClick={handleBooking}
-                className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-300 text-white font-bold py-5 rounded-2xl transition-all shadow-xl shadow-indigo-600/20 active:scale-95 cursor-pointer border-none text-lg"
+                className="w-full btn btn-primary py-4 rounded-xl text-base shadow-lg"
               >
                 {bookingLoading ? 'Processing...' : (hotel.availableRooms > 0 ? 'Secure Booking' : 'Sold Out')}
               </button>

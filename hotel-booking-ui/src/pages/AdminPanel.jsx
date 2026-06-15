@@ -1,129 +1,309 @@
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { useNavigate, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { useAdminPendingRequests, useAdminAllUsers } from '../hooks/queries/useAdminQueries'
 import { useAdminActionMutation } from '../hooks/mutations/useAdminMutations'
+import { Shield, Users, CheckCircle2, XCircle, Clock, User, Mail, Building2, AlertCircle } from 'lucide-react'
 
 function AdminPanel() {
   const { user } = useAuth()
-  const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState('pending')
+  const [roleFilter, setRoleFilter] = useState('all')
 
-  if (!user || user.role !== 'super_admin') {
-    return <Navigate to="/" replace />
-  }
+  if (!user || user.role !== 'super_admin') return <Navigate to="/" replace />
 
   const { data: pendingUsers = [], isLoading: loadingPending } = useAdminPendingRequests(activeTab === 'pending')
   const { data: allUsers = [], isLoading: loadingAll } = useAdminAllUsers(activeTab === 'all')
   const { mutateAsync: handleAdminAction } = useAdminActionMutation()
 
   const handleAction = async (id, action) => {
-    try {
-      await handleAdminAction({ id, action })
-    } catch {
-      // Error handled in mutation
-    }
+    try { await handleAdminAction({ id, action }) } catch {}
   }
 
-  const loading = (activeTab === 'pending' && loadingPending) || (activeTab === 'all' && loadingAll);
+  const loading = (activeTab === 'pending' && loadingPending) || (activeTab === 'all' && loadingAll)
+
+  const filteredUsers = allUsers.filter(u => {
+    if (roleFilter === 'all') return true
+    return u.role === roleFilter
+  })
 
   const statusBadge = (status) => {
-    const colors = {
-      approved: 'bg-green-100 text-green-700',
-      pending: 'bg-yellow-100 text-yellow-700',
-      rejected: 'bg-red-100 text-red-600',
+    const map = {
+      approved: 'badge-approved',
+      pending:  'badge-pending',
+      rejected: 'badge-cancelled'
     }
-    return (
-      <span className={`text-xs font-semibold px-3 py-1 rounded-full ${colors[status] || 'bg-gray-100 text-gray-600'}`}>
-        {status}
-      </span>
-    )
+    return <span className={`badge ${map[status] || 'badge-primary'}`}>{status}</span>
   }
 
-  if (loading) {
-    return <div className="text-center py-20 text-gray-500">Loading...</div>
+  const roleBadge = (role) => {
+    const map = {
+      super_admin: 'badge-gold',
+      hotel_admin: 'badge-primary',
+      user:        'badge-confirmed'
+    }
+    const label = role.replace('_', ' ')
+    return <span className={`badge ${map[role] || 'badge-primary'}`}>{label}</span>
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-12">
-      <h1 className="text-2xl font-bold text-gray-900 mb-1">Admin Panel</h1>
-      <p className="text-gray-500 text-sm mb-8">Manage users and hotel admin requests</p>
+    <div className="container-lg pt-24 pb-16 page-enter">
 
-      {/* Tabs */}
-      <div className="flex gap-4 mb-6 border-b border-gray-200">
-        <button
-          onClick={() => setActiveTab('pending')}
-          className={`pb-3 text-sm font-medium border-b-2 cursor-pointer bg-transparent ${
-            activeTab === 'pending' ? 'border-teal-600 text-teal-600' : 'border-transparent text-gray-500 hover:text-gray-700'
-          }`}
+      {/* Page Header */}
+      <div className="flex items-start justify-between mb-10 gap-4 flex-wrap">
+        <div>
+          <span className="section-label">Super Admin</span>
+          <h1 className="text-page-title" style={{ color: 'var(--color-text-primary)' }}>Admin Panel</h1>
+          <p className="text-sm mt-1" style={{ color: 'var(--color-text-muted)' }}>
+            Manage users and hotel admin approval requests
+          </p>
+        </div>
+        <div
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl"
+          style={{ background: 'var(--color-gold-muted)', border: '1px solid #e8d8a0' }}
         >
-          Pending Requests ({pendingUsers.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('all')}
-          className={`pb-3 text-sm font-medium border-b-2 cursor-pointer bg-transparent ${
-            activeTab === 'all' ? 'border-teal-600 text-teal-600' : 'border-transparent text-gray-500 hover:text-gray-700'
-          }`}
-        >
-          All Users ({allUsers.length})
-        </button>
+          <Shield size={16} style={{ color: 'var(--color-gold)' }} />
+          <span className="text-sm font-semibold" style={{ color: '#92710E' }}>Super Admin Access</span>
+        </div>
       </div>
 
-      {/* Pending Requests */}
-      {activeTab === 'pending' && (
+      {/* Stats Row */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        {[
+          { label: 'Total Users', value: allUsers.length, icon: Users, color: '#EEF2FF', iconColor: 'var(--color-primary)' },
+          { label: 'Pending Requests', value: pendingUsers.length, icon: Clock, color: '#FEF9C3', iconColor: '#A16207' },
+          { label: 'Hotel Admins', value: allUsers.filter(u => u.role === 'hotel_admin').length, icon: Building2, color: 'var(--color-gold-muted)', iconColor: 'var(--color-gold)' },
+          { label: 'Active Members', value: allUsers.filter(u => u.status === 'approved').length, icon: CheckCircle2, color: '#DCFCE7', iconColor: '#15803D' },
+        ].map(({ label, value, icon: Icon, color, iconColor }) => (
+          <div
+            key={label}
+            className="card-elevated p-4 flex items-center gap-3"
+            style={{ borderRadius: 'var(--radius-lg)' }}
+          >
+            <div
+              className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+              style={{ background: color }}
+              aria-hidden="true"
+            >
+              <Icon size={18} style={{ color: iconColor }} />
+            </div>
+            <div>
+              <p className="text-xl font-bold leading-tight" style={{ color: 'var(--color-text-primary)', fontFamily: "'Montserrat', sans-serif" }}>
+                {loading ? '—' : value}
+              </p>
+              <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>{label}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Tabs */}
+      <div
+        className="flex gap-1 p-1 rounded-xl mb-6 w-fit"
+        style={{ background: 'var(--color-bg-alt)', border: '1px solid var(--color-border)' }}
+        role="tablist"
+      >
+        {[
+          { id: 'pending', label: 'Pending Requests', count: pendingUsers.length },
+          { id: 'all',     label: 'All Users',         count: allUsers.length }
+        ].map(tab => (
+          <button
+            key={tab.id}
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer border-none"
+            style={
+              activeTab === tab.id
+                ? { background: 'var(--color-surface)', color: 'var(--color-primary)', boxShadow: 'var(--shadow-sm)' }
+                : { background: 'transparent', color: 'var(--color-text-muted)' }
+            }
+          >
+            {tab.label}
+            {tab.count > 0 && (
+              <span
+                className="text-xs font-bold px-1.5 py-0.5 rounded-full"
+                style={
+                  activeTab === tab.id
+                    ? { background: '#EEF2FF', color: 'var(--color-primary)' }
+                    : { background: 'var(--color-border)', color: 'var(--color-text-muted)' }
+                }
+              >
+                {tab.count}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {/* Loading */}
+      {loading && (
         <div className="flex flex-col gap-3">
-          {pendingUsers.length === 0 && (
-            <p className="text-gray-500 text-sm">No pending requests.</p>
-          )}
-          {pendingUsers.map((u) => (
-            <div key={u.id} className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <h3 className="font-bold text-gray-900">{u.name}</h3>
-                <p className="text-sm text-gray-500">{u.email}</p>
-                <p className="text-xs text-gray-400 mt-1">Role: {u.role.replace('_', ' ')}</p>
-              </div>
-              <div className="flex gap-3">
-                <button
-                  onClick={() => handleAction(u.id, 'approve')}
-                  className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg cursor-pointer border-none transition-colors"
-                >
-                  Approve
-                </button>
-                <button
-                  onClick={() => handleAction(u.id, 'reject')}
-                  className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white text-sm font-medium rounded-lg cursor-pointer border-none transition-colors"
-                >
-                  Reject
-                </button>
+          {[1, 2, 3].map(n => (
+            <div key={n} className="card p-5 flex items-center gap-4" style={{ borderRadius: 'var(--radius-lg)' }}>
+              <div className="skeleton w-10 h-10 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <div className="skeleton h-4 w-1/4 rounded" />
+                <div className="skeleton h-3 w-1/3 rounded" />
               </div>
             </div>
           ))}
         </div>
       )}
 
-      {/* All Users */}
-      {activeTab === 'all' && (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-          <table className="w-full text-left">
-            <thead className="bg-gray-50 text-sm text-gray-600">
-              <tr>
-                <th className="px-5 py-3 font-medium">Name</th>
-                <th className="px-5 py-3 font-medium">Email</th>
-                <th className="px-5 py-3 font-medium">Role</th>
-                <th className="px-5 py-3 font-medium">Status</th>
-              </tr>
-            </thead>
-            <tbody className="text-sm">
-              {allUsers.map((u) => (
-                <tr key={u.id} className="border-t border-gray-50">
-                  <td className="px-5 py-3 text-gray-900 font-medium">{u.name}</td>
-                  <td className="px-5 py-3 text-gray-500">{u.email}</td>
-                  <td className="px-5 py-3 text-gray-500">{u.role.replace('_', ' ')}</td>
-                  <td className="px-5 py-3">{statusBadge(u.status)}</td>
-                </tr>
+      {/* Pending Requests Tab */}
+      {!loading && activeTab === 'pending' && (
+        <>
+          {pendingUsers.length === 0 ? (
+            <div
+              className="text-center py-16 rounded-2xl"
+              style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+            >
+              <CheckCircle2 size={32} style={{ color: '#15803D', margin: '0 auto 12px' }} />
+              <h3 className="font-semibold mb-1" style={{ color: 'var(--color-text-primary)' }}>All caught up!</h3>
+              <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>No pending hotel admin requests.</p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {pendingUsers.map(u => (
+                <div
+                  key={u.id}
+                  className="card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  style={{ borderRadius: 'var(--radius-lg)' }}
+                >
+                  <div className="flex items-center gap-4">
+                    <div
+                      className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold text-sm shrink-0"
+                      style={{ background: 'var(--color-primary)' }}
+                      aria-hidden="true"
+                    >
+                      {u.name.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-semibold text-sm" style={{ color: 'var(--color-text-primary)' }}>{u.name}</h3>
+                        <span className="badge badge-pending text-[10px]">Awaiting Approval</span>
+                      </div>
+                      <p className="text-xs mt-0.5 flex items-center gap-1" style={{ color: 'var(--color-text-muted)' }}>
+                        <Mail size={11} /> {u.email}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 shrink-0">
+                    <button
+                      onClick={() => handleAction(u.id, 'approve')}
+                      className="btn btn-sm flex items-center gap-1.5"
+                      style={{ background: '#DCFCE7', color: '#15803D', borderRadius: 'var(--radius-md)' }}
+                      onMouseEnter={e => e.currentTarget.style.background = '#BBF7D0'}
+                      onMouseLeave={e => e.currentTarget.style.background = '#DCFCE7'}
+                    >
+                      <CheckCircle2 size={13} /> Approve
+                    </button>
+                    <button
+                      onClick={() => handleAction(u.id, 'reject')}
+                      className="btn btn-sm flex items-center gap-1.5"
+                      style={{ background: '#FEF2F2', color: '#DC2626', borderRadius: 'var(--radius-md)' }}
+                      onMouseEnter={e => e.currentTarget.style.background = '#FEE2E2'}
+                      onMouseLeave={e => e.currentTarget.style.background = '#FEF2F2'}
+                    >
+                      <XCircle size={13} /> Reject
+                    </button>
+                  </div>
+                </div>
               ))}
-            </tbody>
-          </table>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* All Users Tab */}
+      {!loading && activeTab === 'all' && (
+        <div className="space-y-4">
+          {/* Role Filter Pills */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-semibold mr-1" style={{ color: 'var(--color-text-secondary)' }}>
+              Filter by Role:
+            </span>
+            {[
+              { id: 'all', label: 'All Roles', count: allUsers.length },
+              { id: 'super_admin', label: 'Super Admin', count: allUsers.filter(u => u.role === 'super_admin').length },
+              { id: 'hotel_admin', label: 'Hotel Admin', count: allUsers.filter(u => u.role === 'hotel_admin').length },
+              { id: 'user', label: 'Customer', count: allUsers.filter(u => u.role === 'user').length },
+            ].map(r => (
+              <button
+                key={r.id}
+                onClick={() => setRoleFilter(r.id)}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border-none"
+                style={
+                  roleFilter === r.id
+                    ? { background: 'var(--color-primary)', color: 'white', boxShadow: 'var(--shadow-sm)' }
+                    : { background: 'var(--color-bg-alt)', color: 'var(--color-text-secondary)', border: '1px solid var(--color-border)' }
+                }
+              >
+                {r.label}
+                <span
+                  className="text-[10px] font-bold px-1.5 py-0.5 rounded-full"
+                  style={
+                    roleFilter === r.id
+                      ? { background: 'rgba(255,255,255,0.2)', color: 'white' }
+                      : { background: 'var(--color-border)', color: 'var(--color-text-muted)' }
+                  }
+                >
+                  {r.count}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <div
+            className="rounded-xl overflow-hidden"
+            style={{ border: '1px solid var(--color-border)', background: 'var(--color-surface)' }}
+          >
+            <table className="data-table" role="grid">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredUsers.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="text-center py-10" style={{ color: 'var(--color-text-muted)' }}>
+                      No users found.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredUsers.map(u => (
+                    <tr key={u.id}>
+                      <td>
+                        <div className="flex items-center gap-3">
+                          <div
+                            className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
+                            style={{ background: 'var(--color-primary)' }}
+                            aria-hidden="true"
+                          >
+                            {u.name.charAt(0).toUpperCase()}
+                          </div>
+                          <span className="font-medium text-sm" style={{ color: 'var(--color-text-primary)' }}>{u.name}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span className="flex items-center gap-1.5 text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+                          <Mail size={12} style={{ color: 'var(--color-text-muted)' }} />
+                          {u.email}
+                        </span>
+                      </td>
+                      <td>{roleBadge(u.role)}</td>
+                      <td>{statusBadge(u.status)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

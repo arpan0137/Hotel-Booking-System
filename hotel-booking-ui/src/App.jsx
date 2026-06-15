@@ -14,6 +14,8 @@ import HotelDetails from './pages/HotelDetails'
 import AdminPanel from './pages/AdminPanel'
 import HotelAdminDashboard from './pages/HotelAdminDashboard'
 import ManageRooms from './pages/ManageRooms'
+import AboutUs from './pages/AboutUs'
+import CancellationPolicy from './pages/CancellationPolicy'
 import './App.css'
 
 function App() {
@@ -31,6 +33,8 @@ function App() {
                 <Route path="/register" element={<Register />} />
                 <Route path="/register-hotel-admin" element={<RegisterHotelAdmin />} />
                 <Route path="/hotels/:id" element={<HotelDetails />} />
+                <Route path="/about" element={<AboutUs />} />
+                <Route path="/cancellation-policy" element={<CancellationPolicy />} />
 
                 {/* Customer Only */}
                 <Route path="/bookings" element={
@@ -60,7 +64,7 @@ function App() {
               </Routes>
             </main>
             <Footer />
-            <Toaster richColors position="top-right" />
+            <Toaster richColors position="top-right" closeButton />
           </div>
         </AuthProvider>
       </BrowserRouter>

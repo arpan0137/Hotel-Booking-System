@@ -21,12 +21,12 @@ function ManageRooms() {
   const { mutateAsync: deleteCategory } = useDeleteRoomCategoryMutation(hotelId)
   const { mutateAsync: uploadImage } = useUploadHotelImageMutation()
 
+  // ── State ────────────────────────────────────────────────
   const [showModal, setShowModal] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [uploadingImage, setUploadingImage] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [deleteDialogData, setDeleteDialogData] = useState({ id: null, loading: false })
-  
   const [formData, setFormData] = useState({
     id: null,
     name: '',
@@ -37,7 +37,17 @@ function ManageRooms() {
     images: []
   })
 
-
+  // ── Capacity Tracking (derived — must come after useState) ─
+  const hotelCapacity = hotelDetails?.availableRooms ?? 0
+  const totalAllocated = categories.reduce((sum, c) => sum + (c.totalRooms || 0), 0)
+  // When editing, exclude the current category's existing rooms so its own rooms don't double-count
+  const originalCategoryRooms = isEditing
+    ? (categories.find(c => c.id === formData.id)?.totalRooms ?? 0)
+    : 0
+  const usedExcludingCurrent = totalAllocated - originalCategoryRooms
+  const remainingRooms = hotelCapacity - usedExcludingCurrent
+  const enteredRooms = Number(formData.totalRooms) || 0
+  const isOverLimit = enteredRooms > remainingRooms
 
   const handleInputChange = (e) => {
     const { name, value } = e.target
@@ -81,6 +91,14 @@ function ManageRooms() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+
+    // ── Capacity Guard ─────────────────────────────────────
+    if (isOverLimit) {
+      toast.error(
+        `Cannot allocate ${enteredRooms} rooms — only ${remainingRooms} room${remainingRooms === 1 ? '' : 's'} remaining out of the hotel's ${hotelCapacity} total.`
+      )
+      return
+    }
     
     const payload = {
       name: formData.name,
@@ -155,89 +173,175 @@ function ManageRooms() {
     setIsEditing(false)
   }
 
-  if (loading) return <div className="text-center py-20 text-gray-500">Loading Rooms...</div>
+  if (loading) {
+    return (
+      <div className="container-xl" style={{ paddingTop: '6rem', paddingBottom: '4rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+        <div className="inline-block w-12 h-12 border-4 border-slate-200 border-t-amber-600 rounded-full animate-spin mb-4"></div>
+        <p className="text-sm">Loading rooms and suites...</p>
+      </div>
+    )
+  }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-12">
+    <div className="container-xl page-enter" style={{ paddingTop: '6rem', paddingBottom: '4rem' }}>
       <button 
         onClick={() => navigate('/hotel-admin')}
-        className="mb-6 flex items-center text-indigo-600 hover:text-indigo-800 transition font-medium bg-transparent border-none cursor-pointer"
+        className="mb-8 flex items-center gap-2 font-semibold transition bg-transparent border-none cursor-pointer hover:underline"
+        style={{ color: 'var(--color-gold)' }}
       >
-        <span className="mr-2"><ArrowLeft size={16} className="inline-block" /></span> Back to Dashboard
+        <span className="w-8 h-8 rounded-full border border-gray-100 flex items-center justify-center hover:border-amber-400">
+          <ArrowLeft size={14} />
+        </span> 
+        Back to Dashboard
       </button>
 
-      <div className="flex justify-between items-end mb-8 bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-800 mb-2">Room Management</h1>
-          <p className="text-slate-500">
-            {hotelDetails ? `Manage room categories for ${hotelDetails.name}` : 'Manage your room inventory'}
+      <div 
+        className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6 mb-12 p-8 rounded-3xl border"
+        style={{
+          background: 'var(--color-surface)',
+          borderColor: 'var(--color-border)',
+          boxShadow: 'var(--shadow-sm)'
+        }}
+      >
+        <div className="flex-1">
+          <h1 className="text-page-title font-heading mb-2" style={{ color: 'var(--color-text-primary)' }}>
+            Room Management
+          </h1>
+          <p className="text-body text-sm mb-4">
+            {hotelDetails ? `Configure rooms & pricing for ${hotelDetails.name}` : 'Manage your room inventory'}
           </p>
+
+          {/* Capacity Bar */}
+          {hotelCapacity > 0 && (
+            <div style={{ maxWidth: '340px' }}>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
+                  Room Capacity
+                </span>
+                <span className="text-xs font-bold" style={{
+                  color: totalAllocated >= hotelCapacity ? '#DC2626' : 'var(--color-text-muted)'
+                }}>
+                  {totalAllocated} / {hotelCapacity} allocated
+                </span>
+              </div>
+              <div
+                style={{
+                  height: '6px',
+                  borderRadius: '999px',
+                  background: 'var(--color-border)',
+                  overflow: 'hidden',
+                }}
+              >
+                <div
+                  style={{
+                    height: '100%',
+                    width: `${Math.min((totalAllocated / hotelCapacity) * 100, 100)}%`,
+                    borderRadius: '999px',
+                    background: totalAllocated >= hotelCapacity ? '#DC2626'
+                      : totalAllocated / hotelCapacity > 0.8 ? '#F59E0B'
+                      : 'var(--color-primary)',
+                    transition: 'width 0.4s ease',
+                  }}
+                />
+              </div>
+              <p className="text-xs mt-1.5" style={{
+                color: totalAllocated >= hotelCapacity ? '#DC2626' : 'var(--color-text-light)'
+              }}>
+                {hotelCapacity - totalAllocated > 0
+                  ? `${hotelCapacity - totalAllocated} rooms still unallocated`
+                  : 'All rooms fully allocated across categories'}
+              </p>
+            </div>
+          )}
         </div>
         <button 
           onClick={() => { resetForm(); setShowModal(true) }}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-xl shadow-md shadow-indigo-200 transition-all text-sm font-semibold border-none cursor-pointer active:scale-95"
+          disabled={hotelCapacity > 0 && totalAllocated >= hotelCapacity}
+          className="btn btn-primary px-6 py-3.5 rounded-xl text-sm"
+          title={hotelCapacity > 0 && totalAllocated >= hotelCapacity ? 'All rooms are allocated. Increase hotel capacity or remove a category first.' : ''}
         >
           + Add Room Category
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {categories.length === 0 ? (
-          <div className="col-span-full bg-slate-50 rounded-2xl p-12 border-2 border-dashed border-slate-200 text-center">
-            <div className="flex justify-center mb-4"><Bed size={48} className="text-slate-300" /></div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-2">No Room Categories</h3>
-            <p className="text-slate-500">Create your first room category to start accepting bookings.</p>
+          <div className="col-span-full rounded-3xl p-16 border-2 border-dashed text-center" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
+            <div className="flex justify-center mb-5">
+              <div className="w-16 h-16 rounded-full flex items-center justify-center bg-gray-50">
+                <Bed size={32} style={{ color: 'var(--color-text-light)' }} />
+              </div>
+            </div>
+            <h3 className="text-lg font-bold mb-2" style={{ color: 'var(--color-text-primary)' }}>No Room Categories</h3>
+            <p className="text-body text-sm mb-6 max-w-sm mx-auto">Create your first room category to start showcasing and accepting premium bookings.</p>
+            <button 
+              onClick={() => { resetForm(); setShowModal(true) }}
+              className="btn btn-outline"
+            >
+              Add First Category
+            </button>
           </div>
         ) : (
           categories.map(c => (
-            <div key={c.id} className="bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow border border-gray-100 overflow-hidden group">
-              <div className="relative h-48 bg-slate-100">
+            <div 
+              key={c.id} 
+              className="rounded-3xl border overflow-hidden transition-all duration-300 hover:shadow-lg flex flex-col"
+              style={{
+                background: 'var(--color-surface)',
+                borderColor: 'var(--color-border)',
+                boxShadow: 'var(--shadow-sm)'
+              }}
+            >
+              <div className="relative h-56 bg-slate-100 overflow-hidden">
                 {c.images && c.images.length > 0 ? (
-                  <img src={c.images[0].imageUrl} alt={c.name} className="w-full h-full object-cover" />
+                  <img src={c.images[0].imageUrl} alt={c.name} className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-slate-400">No Image</div>
+                  <div className="w-full h-full flex items-center justify-center text-slate-400 font-medium">No Image Uploaded</div>
                 )}
-                <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-slate-800 shadow-sm">
-                  {c.totalRooms} Rooms Total
+                <div 
+                  className="absolute top-4 right-4 backdrop-blur-md px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm"
+                  style={{ background: 'rgba(255,255,255,0.9)', color: 'var(--color-text-primary)' }}
+                >
+                  {c.totalRooms} {c.totalRooms === 1 ? 'Room' : 'Rooms'}
                 </div>
               </div>
-              <div className="p-6">
-                <div className="flex justify-between items-start mb-4">
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-800 mb-1">{c.name}</h3>
-                    <div className="flex items-center text-slate-500 text-sm gap-4">
-                      <span className="flex items-center gap-1"><Users size={16} /> Up to {c.capacity} Guests</span>
+              <div className="p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <div className="flex justify-between items-start mb-3 gap-2">
+                    <h3 className="text-lg font-bold leading-snug" style={{ color: 'var(--color-text-primary)' }}>{c.name}</h3>
+                    <div className="text-right shrink-0">
+                      <div className="text-xl font-bold" style={{ color: 'var(--color-primary)' }}>₹{c.pricePerNight.toLocaleString()}</div>
+                      <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">per night</div>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-xl font-black text-indigo-600">₹{c.pricePerNight}</div>
-                    <div className="text-xs text-slate-400">per night</div>
+                  <div className="flex items-center text-sm gap-4 mb-5" style={{ color: 'var(--color-text-muted)' }}>
+                    <span className="flex items-center gap-1.5 font-medium"><Users size={15} /> Up to {c.capacity} Guests</span>
                   </div>
+                  
+                  {c.amenities && c.amenities.length > 0 && (
+                    <div className="mb-6 flex flex-wrap gap-1.5">
+                      {c.amenities.slice(0, 3).map((a, i) => (
+                        <span key={i} className="text-xs px-2.5 py-1 rounded-lg border font-medium" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-border-subtle)', color: 'var(--color-text-secondary)' }}>
+                          {a}
+                        </span>
+                      ))}
+                      {c.amenities.length > 3 && (
+                        <span className="text-xs py-1 px-1.5 font-semibold" style={{ color: 'var(--color-text-light)' }}>+{c.amenities.length - 3} more</span>
+                      )}
+                    </div>
+                  )}
                 </div>
-                
-                {c.amenities && c.amenities.length > 0 && (
-                  <div className="mb-6 flex flex-wrap gap-2">
-                    {c.amenities.slice(0, 3).map((a, i) => (
-                      <span key={i} className="bg-slate-100 text-slate-600 text-xs px-2.5 py-1 rounded-md font-medium">
-                        {a}
-                      </span>
-                    ))}
-                    {c.amenities.length > 3 && (
-                      <span className="text-xs text-slate-400 py-1">+{c.amenities.length - 3} more</span>
-                    )}
-                  </div>
-                )}
-
-                <div className="flex gap-3 pt-4 border-t border-slate-100">
+ 
+                <div className="flex gap-3 pt-4 border-t" style={{ borderColor: 'var(--color-border-subtle)' }}>
                   <button 
                     onClick={() => openEditModal(c)}
-                    className="flex-1 bg-slate-50 hover:bg-slate-100 text-slate-700 py-2 rounded-lg text-sm font-semibold transition border border-slate-200 cursor-pointer"
+                    className="btn btn-outline flex-1 py-2.5 text-xs rounded-xl"
                   >
                     Edit Details
                   </button>
                   <button 
                     onClick={() => handleDeleteClick(c.id)}
-                    className="flex-none bg-red-50 hover:bg-red-100 text-red-600 px-4 py-2 rounded-lg text-sm font-semibold transition border border-red-100 cursor-pointer"
+                    className="btn btn-danger flex-none py-2.5 text-xs rounded-xl"
                   >
                     Delete
                   </button>
@@ -250,67 +354,92 @@ function ManageRooms() {
 
       {showModal && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="p-6 border-b border-slate-100 flex justify-between items-center sticky top-0 bg-white/80 backdrop-blur-md z-10">
-              <h2 className="text-xl font-bold text-slate-800">{isEditing ? 'Edit Room Category' : 'Create Room Category'}</h2>
-              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-600 p-2 text-xl cursor-pointer bg-transparent border-none">×</button>
+          <div 
+            className="rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+            style={{
+              background: 'var(--color-surface)',
+              boxShadow: 'var(--shadow-2xl)',
+              border: '1px solid var(--color-border)'
+            }}
+          >
+            <div className="p-6 border-b flex justify-between items-center sticky top-0 backdrop-blur-md z-10" style={{ borderColor: 'var(--color-border-subtle)', background: 'rgba(255,255,255,0.9)' }}>
+              <h2 className="text-xl font-bold font-heading" style={{ color: 'var(--color-text-primary)' }}>{isEditing ? 'Edit Room Category' : 'Create Room Category'}</h2>
+              <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600 p-2 text-2xl cursor-pointer bg-transparent border-none">×</button>
             </div>
             
-            <form onSubmit={handleSubmit} className="p-6 space-y-5">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <form onSubmit={handleSubmit} className="p-8 space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Category Name</label>
-                  <input required name="name" value={formData.name} onChange={handleInputChange} placeholder="e.g. Deluxe Ocean View" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" />
+                  <label className="input-label">Category Name</label>
+                  <input required name="name" value={formData.name} onChange={handleInputChange} placeholder="e.g. Luxury Suite" className="input" />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Price Per Night (₹)</label>
-                  <input required type="number" name="pricePerNight" value={formData.pricePerNight} onChange={handleInputChange} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" />
+                  <label className="input-label">Price Per Night (₹)</label>
+                  <input required type="number" name="pricePerNight" value={formData.pricePerNight} onChange={handleInputChange} placeholder="e.g. 7500" className="input" />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Guest Capacity</label>
-                  <input required type="number" name="capacity" min="1" value={formData.capacity} onChange={handleInputChange} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" />
+                  <label className="input-label">Max Guest Capacity</label>
+                  <input required type="number" name="capacity" min="1" value={formData.capacity} onChange={handleInputChange} className="input" />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Total Rooms Available</label>
-                  <input required type="number" name="totalRooms" min="1" value={formData.totalRooms} onChange={handleInputChange} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" />
+                  <label className="input-label">Total Rooms in This Category</label>
+                  <input
+                    required
+                    type="number"
+                    name="totalRooms"
+                    min="1"
+                    max={remainingRooms > 0 ? remainingRooms : 1}
+                    value={formData.totalRooms}
+                    onChange={handleInputChange}
+                    className="input"
+                    style={isOverLimit ? { borderColor: '#DC2626', boxShadow: '0 0 0 3px rgba(220,38,38,0.12)' } : {}}
+                  />
+                  <p className="text-xs mt-1.5 font-medium" style={{
+                    color: isOverLimit ? '#DC2626' : remainingRooms <= 5 ? '#F59E0B' : 'var(--color-text-muted)'
+                  }}>
+                    {isOverLimit
+                      ? `⚠ Exceeds limit by ${enteredRooms - remainingRooms} room${enteredRooms - remainingRooms > 1 ? 's' : ''} — max allowed: ${remainingRooms}`
+                      : `${remainingRooms} room${remainingRooms === 1 ? '' : 's'} available to allocate (hotel total: ${hotelCapacity})`
+                    }
+                  </p>
                 </div>
                 
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-semibold text-slate-700 mb-3">Room Images</label>
+                  <label className="input-label mb-3">Room Category Photos</label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     {formData.images.map((img, idx) => (
-                      <div key={idx} className="relative group aspect-square rounded-xl overflow-hidden border border-slate-200 shadow-sm">
+                      <div key={idx} className="relative group aspect-square rounded-2xl overflow-hidden border shadow-sm" style={{ borderColor: 'var(--color-border)' }}>
                         <img src={img.imageUrl} className="w-full h-full object-cover" />
                         <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                           <button 
                             type="button"
                             onClick={() => removeImage(img.publicId)}
-                            className="p-2 rounded-full bg-white text-red-500 hover:bg-red-500 hover:text-white transition shadow-sm cursor-pointer border-none"
-                            title="Remove Image"
+                            className="p-2.5 rounded-full bg-white text-red-500 hover:bg-red-500 hover:text-white transition shadow-sm cursor-pointer border-none"
+                            title="Remove Photo"
                           >
                             <Trash2 size={16} />
                           </button>
                         </div>
                       </div>
                     ))}
-                    <label className="aspect-square rounded-xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 hover:border-indigo-400 transition-colors">
-                      <span className="text-3xl text-slate-300 mb-1">+</span>
-                      <span className="text-xs font-medium text-slate-500">Upload Photo</span>
+                    <label className="aspect-square rounded-2xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50 transition-colors" style={{ borderColor: 'var(--color-border)' }}>
+                      <span className="text-3xl text-gray-300 font-light mb-1">+</span>
+                      <span className="text-xs font-semibold text-gray-400">Add Photo</span>
                       <input type="file" multiple accept="image/*" onChange={handleImageUpload} className="hidden" />
                     </label>
                   </div>
-                  {uploadingImage && <div className="text-xs text-indigo-600 mt-3 font-medium animate-pulse">Uploading photos to cloud...</div>}
+                  {uploadingImage && <div className="text-xs mt-3 font-semibold animate-pulse" style={{ color: 'var(--color-gold)' }}>Uploading images to secure cloud...</div>}
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Amenities (comma separated)</label>
-                <input name="amenities" value={formData.amenities} onChange={handleInputChange} placeholder="King Bed, Balcony, Minibar, Safe" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" />
+                <label className="input-label">Amenities (comma separated)</label>
+                <input name="amenities" value={formData.amenities} onChange={handleInputChange} placeholder="King Bed, Balcony, Minibar, Ocean View" className="input" />
               </div>
 
-              <div className="flex justify-end gap-3 pt-6 border-t border-slate-100 mt-6">
-                <button type="button" onClick={() => setShowModal(false)} className="px-6 py-2.5 text-slate-600 font-semibold hover:bg-slate-100 rounded-xl transition cursor-pointer border-none bg-transparent">Cancel</button>
-                <button type="submit" disabled={uploadingImage} className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md shadow-indigo-200 transition active:scale-95 cursor-pointer border-none disabled:opacity-50 disabled:active:scale-100">
+              <div className="flex justify-end gap-3 pt-6 border-t mt-8" style={{ borderColor: 'var(--color-border-subtle)' }}>
+                <button type="button" onClick={() => setShowModal(false)} className="btn btn-ghost">Cancel</button>
+                <button type="submit" disabled={uploadingImage} className="btn btn-primary px-8">
                   {isEditing ? 'Save Changes' : 'Create Category'}
                 </button>
               </div>

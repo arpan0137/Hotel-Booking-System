@@ -12,8 +12,9 @@ function HotelAdminHome() {
 
   if (loadingStats || loadingHotels || !stats) {
     return (
-      <div className="max-w-6xl mx-auto px-4 py-20 text-center text-gray-500">
-        Loading dashboard data...
+      <div className="container-xl" style={{ paddingTop: '6rem', paddingBottom: '4rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+        <div className="inline-block w-12 h-12 border-4 border-slate-200 border-t-amber-600 rounded-full animate-spin mb-4"></div>
+        <p className="text-sm">Loading business dashboard...</p>
       </div>
     )
   }
@@ -53,68 +54,92 @@ function HotelAdminHome() {
       label: 'Total Revenue',
       value: `₹${stats.totalRevenue.toLocaleString()}`,
       icon: DollarSign,
-      bg: 'bg-teal-50',
-      color: 'text-teal-600'
+      bg: 'rgba(184, 149, 42, 0.1)',
+      color: 'var(--color-gold)'
     },
     {
       label: 'Total Bookings',
       value: stats.totalBookings,
       icon: TrendingUp,
-      bg: 'bg-indigo-50',
-      color: 'text-indigo-600'
+      bg: 'rgba(30, 58, 138, 0.08)',
+      color: 'var(--color-primary)'
     },
     {
       label: 'Active Bookings',
       value: stats.activeBookings,
       icon: Activity,
-      bg: 'bg-yellow-50',
-      color: 'text-yellow-600'
+      bg: 'rgba(59, 130, 246, 0.08)',
+      color: 'var(--color-secondary)'
     },
     {
       label: 'Properties',
       value: hotelCount,
       icon: CalendarCheck,
-      bg: 'bg-blue-50',
-      color: 'text-blue-600'
+      bg: 'rgba(184, 149, 42, 0.08)',
+      color: 'var(--color-gold)'
     }
   ]
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-12 space-y-6">
+    <div className="container-xl page-enter" style={{ paddingTop: '6rem', paddingBottom: '4rem' }}>
       {/* Header */}
       <div className="mb-2">
-        <h1 className="text-2xl font-bold text-gray-900 mb-1">Business Dashboard</h1>
-        <p className="text-gray-500 text-sm">Overview of your hotel performance and earnings</p>
+        <h1 className="text-page-title font-heading mb-1" style={{ color: 'var(--color-text-primary)' }}>
+          Business Dashboard
+        </h1>
+        <p className="text-body text-sm">Overview of your hotel performance and earnings</p>
       </div>
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {statCards.map(({ label, value, icon: Icon, bg, color }) => (
-          <div key={label} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
-            <div className={`p-4 ${bg} ${color} rounded-lg`}>
-              <Icon size={24} />
+          <div 
+            key={label} 
+            className="p-6 rounded-2xl border flex items-center gap-4 transition-all duration-300"
+            style={{
+              background: 'var(--color-surface)',
+              borderColor: 'var(--color-border)',
+              boxShadow: 'var(--shadow-sm)'
+            }}
+          >
+            <div 
+              className="p-4 rounded-xl flex items-center justify-center"
+              style={{ backgroundColor: bg, color: color }}
+            >
+              <Icon size={22} />
             </div>
             <div>
-              <p className="text-sm text-gray-500 font-medium">{label}</p>
-              <p className="text-2xl font-bold text-gray-900">{value}</p>
+              <p className="text-xs font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--color-text-muted)' }}>
+                {label}
+              </p>
+              <p className="text-2xl font-bold" style={{ color: 'var(--color-text-primary)' }}>
+                {value}
+              </p>
             </div>
           </div>
         ))}
       </div>
 
       {/* Chart + Recent Bookings */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Chart */}
-        <div className="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-          <h3 className="text-lg font-bold text-gray-900 mb-2">
+        <div 
+          className="lg:col-span-2 p-6 rounded-3xl border"
+          style={{
+            background: 'var(--color-surface)',
+            borderColor: 'var(--color-border)',
+            boxShadow: 'var(--shadow-sm)'
+          }}
+        >
+          <h3 className="text-lg font-bold mb-4 font-heading" style={{ color: 'var(--color-text-primary)' }}>
             Monthly Earnings ({new Date().getFullYear()})
           </h3>
           <div className="relative">
             <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: 220 }}>
               <defs>
                 <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.25" />
-                  <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.02" />
+                  <stop offset="0%" stopColor="var(--color-gold)" stopOpacity="0.25" />
+                  <stop offset="100%" stopColor="var(--color-gold)" stopOpacity="0.01" />
                 </linearGradient>
               </defs>
 
@@ -122,17 +147,17 @@ function HotelAdminHome() {
                 <g key={i}>
                   <line
                     x1={padL} y1={t.y} x2={W - padR} y2={t.y}
-                    stroke="#e2e8f0" strokeWidth="1"
+                    stroke="var(--color-border)" strokeWidth="0.75"
                     strokeDasharray={i === 0 ? '0' : '4 3'}
                   />
-                  <text x={padL - 6} y={t.y + 4} textAnchor="end" fontSize="9" fill="#94a3b8">
+                  <text x={padL - 8} y={t.y + 3} textAnchor="end" fontSize="9" fontWeight="500" fill="var(--color-text-light)">
                     {t.label}
                   </text>
                 </g>
               ))}
 
               <path d={areaPath} fill="url(#areaGrad)" />
-              <path d={linePath} fill="none" stroke="#3b82f6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+              <path d={linePath} fill="none" stroke="var(--color-gold)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
 
               {chartTooltip && (() => {
                 const activeIdx = months.indexOf(chartTooltip.month)
@@ -140,7 +165,7 @@ function HotelAdminHome() {
                 return pt && data[activeIdx] > 0 ? (
                   <line
                     x1={pt.x} y1={pt.y} x2={pt.x} y2={padT + chartH}
-                    stroke="#3b82f6" strokeWidth="1" strokeDasharray="4 3" opacity="0.5"
+                    stroke="var(--color-gold)" strokeWidth="1" strokeDasharray="4 3" opacity="0.5"
                     style={{ pointerEvents: 'none' }}
                   />
                 ) : null
@@ -150,11 +175,11 @@ function HotelAdminHome() {
                 <g key={i}>
                   <circle
                     cx={pt.x} cy={pt.y}
-                    r={chartTooltip?.month === months[i] ? 6 : 4}
-                    fill="white" stroke="#3b82f6" strokeWidth="2.5"
-                    style={{ transition: 'r 0.1s ease', pointerEvents: 'none' }}
+                    r={chartTooltip?.month === months[i] ? 6 : 3.5}
+                    fill="white" stroke="var(--color-gold)" strokeWidth="2.5"
+                    style={{ transition: 'r 0.15s ease', pointerEvents: 'none' }}
                   />
-                  <text x={pt.x} y={H - 6} textAnchor="middle" fontSize="9" fill="#94a3b8">
+                  <text x={pt.x} y={H - 6} textAnchor="middle" fontSize="9" fontWeight="600" fill="var(--color-text-light)">
                     {months[i]}
                   </text>
                 </g>
@@ -187,14 +212,14 @@ function HotelAdminHome() {
 
             {chartTooltip && (
               <div
-                className="absolute pointer-events-none z-20 bg-gray-900 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow-lg whitespace-nowrap"
+                className="absolute pointer-events-none z-20 bg-gray-900 text-white text-xs font-semibold px-3 py-2 rounded-xl shadow-xl whitespace-nowrap"
                 style={{
                   left: chartTooltip.x,
                   top: chartTooltip.y,
                   transform: 'translate(-50%, -130%)'
                 }}
               >
-                <span className="text-blue-300 mr-1">{chartTooltip.month}</span>
+                <span className="text-amber-400 mr-1.5">{chartTooltip.month}</span>
                 ₹{chartTooltip.value.toLocaleString()}
               </div>
             )}
@@ -202,34 +227,43 @@ function HotelAdminHome() {
         </div>
 
         {/* Recent Bookings */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-          <h3 className="text-lg font-bold text-gray-900 mb-6">Recent Bookings</h3>
-          <div className="space-y-4">
+        <div 
+          className="p-6 rounded-3xl border flex flex-col"
+          style={{
+            background: 'var(--color-surface)',
+            borderColor: 'var(--color-border)',
+            boxShadow: 'var(--shadow-sm)'
+          }}
+        >
+          <h3 className="text-lg font-bold mb-6 font-heading" style={{ color: 'var(--color-text-primary)' }}>
+            Recent Bookings
+          </h3>
+          <div className="space-y-4 flex-1 overflow-y-auto pr-1">
             {stats.recentBookings.length === 0 ? (
-              <p className="text-sm text-gray-500">No recent bookings found.</p>
+              <p className="text-sm text-gray-400 italic">No recent bookings found.</p>
             ) : (
               stats.recentBookings.map(b => (
-                <div key={b.id} className="pb-4 border-b border-gray-50 last:border-0 last:pb-0">
-                  <div className="flex justify-between items-start mb-1">
-                    <p className="font-semibold text-gray-900 text-sm">{b.guestName}</p>
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                <div key={b.id} className="pb-4 border-b last:border-0 last:pb-0" style={{ borderColor: 'var(--color-border-subtle)' }}>
+                  <div className="flex justify-between items-start mb-1.5">
+                    <p className="font-semibold text-sm" style={{ color: 'var(--color-text-primary)' }}>{b.guestName}</p>
+                    <span className={`badge ${
                       b.status === 'Confirmed' || b.status === 'Completed'
-                        ? 'bg-green-100 text-green-700'
+                        ? 'badge-confirmed'
                         : b.status === 'Pending'
-                        ? 'bg-yellow-100 text-yellow-700'
+                        ? 'badge-pending'
                         : b.status === 'Cancelled'
-                        ? 'bg-red-100 text-red-700'
-                        : 'bg-gray-100 text-gray-700'
+                        ? 'badge-cancelled'
+                        : 'badge-primary'
                     }`}>
                       {b.status}
                     </span>
                   </div>
-                  <p className="text-xs text-gray-500 mb-1">{b.hotelName}</p>
+                  <p className="text-xs mb-2" style={{ color: 'var(--color-text-muted)' }}>{b.hotelName}</p>
                   <div className="flex justify-between items-center">
-                    <p className="text-xs text-gray-400">
+                    <p className="text-[10px] uppercase font-bold tracking-wider" style={{ color: 'var(--color-text-light)' }}>
                       {new Date(b.checkInDate).toLocaleDateString()} – {new Date(b.checkOutDate).toLocaleDateString()}
                     </p>
-                    <p className="text-sm font-bold text-teal-600">₹{b.totalPrice}</p>
+                    <p className="text-sm font-bold" style={{ color: 'var(--color-primary)' }}>₹{b.totalPrice.toLocaleString()}</p>
                   </div>
                 </div>
               ))

@@ -45,48 +45,67 @@ function RegisterHotelAdmin() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 w-full max-w-md">
-        <h1 className="text-2xl font-bold text-gray-900 mb-1">List Your Property</h1>
-        <p className="text-gray-500 text-sm mb-8">Register as a hotel admin to manage your hotels</p>
+    <div className="flex items-center justify-center px-4 pt-24 pb-16 page-enter" style={{ background: 'linear-gradient(160deg, #F8F7F4 0%, #EEF2FF 40%, #F8F7F4 100%)', minHeight: 'calc(100vh - 72px)' }}>
+      <div 
+        className="rounded-[2rem] p-10 w-full max-w-md"
+        style={{
+          background: 'var(--color-surface)',
+          border: '1px solid var(--color-border)',
+          boxShadow: 'var(--shadow-xl)'
+        }}
+      >
+        <h1 className="text-page-title mb-2 font-heading" style={{ color: 'var(--color-text-primary)' }}>
+          List Your Property
+        </h1>
+        <p className="text-body text-sm mb-8">
+          Register as a hotel admin to showcase and manage your luxury spaces
+        </p>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+            <label className="input-label mb-1.5">Full Name</label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Your name"
-              className="w-full px-4 py-3 text-sm border border-gray-200 rounded-xl outline-none focus:border-teal-400"
+              className="input"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <label className="input-label mb-1.5">Email Address</label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full px-4 py-3 text-sm border border-gray-200 rounded-xl outline-none focus:border-teal-400"
+              className="input"
             />
           </div>
-          <PasswordInput label="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <PasswordInput label="Confirm Password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+          
+          <div>
+            <PasswordInput label="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+          <div>
+            <PasswordInput label="Confirm Password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+          </div>
+
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-teal-600 hover:bg-teal-700 disabled:bg-teal-400 text-white font-semibold py-3 rounded-xl transition-colors cursor-pointer border-none mt-2"
+            className="btn btn-primary w-full py-4 mt-2 rounded-xl text-sm"
           >
             {loading ? 'Submitting...' : 'Submit for Approval'}
           </button>
         </form>
 
-        <p className="text-center text-sm text-gray-500 mt-6">
+        <p className="text-center text-sm mt-8" style={{ color: 'var(--color-text-secondary)' }}>
           Already have an account?{' '}
-          <Link to="/login" className="text-teal-600 font-medium hover:underline">Login</Link>
+          <Link to="/login" style={{ color: 'var(--color-gold)', fontWeight: '600' }} className="hover:underline">
+            Login
+          </Link>
         </p>
       </div>
     </div>

@@ -1,69 +1,51 @@
-import { useState, useMemo, useEffect, useRef } from 'react'
-import { MapPin, CalendarDays, Bed, Search, X, ChevronLeft, ChevronRight, Map } from 'lucide-react'
+import { useState, useMemo, useEffect } from 'react'
+import { MapPin, CalendarDays, Bed, Search, X, ChevronLeft, ChevronRight, SlidersHorizontal, Shield, Award, Clock } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '../context/AuthContext'
 import HotelAdminHome from './HotelAdminHome'
-import HotelCard from '../components/HotelCard'
+import HotelCard, { HotelCardSkeleton } from '../components/HotelCard'
 import CustomSelect from '../components/CustomSelect'
-import DatePicker from "react-datepicker"
-import "react-datepicker/dist/react-datepicker.css"
+import DatePicker from 'react-datepicker'
+import 'react-datepicker/dist/react-datepicker.css'
 import { useHotelsSearch } from '../hooks/queries/useHotels'
+
+const POPULAR_CITIES = ['Surat', 'Mumbai', 'Delhi', 'Bangalore', 'Goa', 'Jaipur', 'Ahmedabad']
+const AMENITIES_LIST = ['Wifi', 'Pool', 'Parking', 'Gym', 'Breakfast', 'Spa', 'AC']
+
+const TRUST_BADGES = [
+  { icon: Shield, label: 'Verified Properties', desc: 'Every hotel is personally verified' },
+  { icon: Award, label: 'Best Rate Guarantee', desc: 'Find a lower price? We match it' },
+  { icon: Clock, label: '24/7 Support', desc: 'Expert help around the clock' }
+]
 
 function Home() {
   const { user } = useAuth()
 
-  // All hooks must be declared before any conditional returns (Rules of Hooks)
   const [location, setLocation] = useState('')
   const [searched, setSearched] = useState(false)
   const [rooms, setRooms] = useState(1)
-
-  // Date state
   const [startDate, setStartDate] = useState(null)
   const [endDate, setEndDate] = useState(null)
-
-  // Filters state
   const [priceFilter, setPriceFilter] = useState('all')
   const [ratingFilter, setRatingFilter] = useState('all')
   const [sortBy, setSortBy] = useState('default')
   const [selectedAmenities, setSelectedAmenities] = useState([])
-
-  // Pagination state
   const [page, setPage] = useState(1)
   const [pageSize] = useState(6)
 
-  // Refs
-  const checkInRef = useRef(null)
-  const checkOutRef = useRef(null)
-
-  // Query params
   const searchParams = useMemo(() => {
-    const params = {
-      location,
-      page,
-      pageSize,
-      rooms
-    }
-
+    const params = { location, page, pageSize, rooms }
     if (startDate) params.checkIn = startDate.toISOString()
     if (endDate) params.checkOut = endDate.toISOString()
-
-    if (priceFilter === 'under1500') {
-      params.maxPrice = '1500'
-    } else if (priceFilter === '1500to4000') {
-      params.minPrice = '1500'
-      params.maxPrice = '4000'
-    } else if (priceFilter === 'above4000') {
-      params.minPrice = '4000'
-    }
-
+    if (priceFilter === 'under1500') { params.maxPrice = '1500' }
+    else if (priceFilter === '1500to4000') { params.minPrice = '1500'; params.maxPrice = '4000' }
+    else if (priceFilter === 'above4000') { params.minPrice = '4000' }
     if (ratingFilter !== 'all') params.minRating = ratingFilter
     if (selectedAmenities.length > 0) params.amenities = selectedAmenities.join(',')
-
     if (sortBy !== 'default') {
       const sortMap = { priceLow: 'price_asc', priceHigh: 'price_desc', popularity: 'rating_desc' }
       params.sortBy = sortMap[sortBy]
     }
-
     return params
   }, [location, page, pageSize, rooms, startDate, endDate, priceFilter, ratingFilter, selectedAmenities, sortBy])
 
@@ -76,25 +58,18 @@ function Home() {
   const totalPages = data?.totalPages || 0
 
   useEffect(() => {
-    if (isError) {
-      toast.error('Could not connect to server or load hotels. Please try again.')
-    }
+    if (isError) toast.error('Could not load hotels. Please try again.')
   }, [isError])
 
   useEffect(() => {
     if (searched && page === 1 && !loading && hotels.length > 0) {
-      window.scrollTo({ top: 600, behavior: 'smooth' })
+      document.getElementById('results')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
   }, [searched, loading])
 
-  // Hotel admins see their own analytics — rendered after all hooks
   if (user?.role === 'hotel_admin') return <HotelAdminHome />
 
-  // ─── Helper functions ────────────────────────────────────────────────────────
-
-  const amenitiesList = ['Wifi', 'Pool', 'Parking', 'Gym', 'Breakfast', 'Spa', 'AC']
-
-  const handleInitialSearch = () => {
+  const handleSearch = () => {
     if (!location.trim()) return
     setPage(1)
     setSearched(true)
@@ -114,264 +89,509 @@ function Home() {
   }
 
   const resetFilters = () => {
-    setPriceFilter('all')
-    setRatingFilter('all')
-    setSortBy('default')
-    setSelectedAmenities([])
-    setPage(1)
+    setPriceFilter('all'); setRatingFilter('all'); setSortBy('default')
+    setSelectedAmenities([]); setPage(1)
   }
 
   const clearSearch = () => {
-    setLocation('')
-    setStartDate(null)
-    setEndDate(null)
-    setRooms(1)
-    setSearched(false)
-    resetFilters()
+    setLocation(''); setStartDate(null); setEndDate(null)
+    setRooms(1); setSearched(false); resetFilters()
   }
 
-  // ─── Render ──────────────────────────────────────────────────────────────────
+  const hasFilters = priceFilter !== 'all' || ratingFilter !== 'all' || sortBy !== 'default' || selectedAmenities.length > 0
 
   return (
-    <>
-      {/* Hero Section */}
-      <section className="relative pt-32 pb-20 px-6 z-50">
-        <div className="max-w-6xl mx-auto text-center relative z-10">
-          <span className="inline-block px-4 py-1.5 rounded-full bg-indigo-500/10 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-6 border border-indigo-500/20">
-            Premium Stays &amp; Experiences
-          </span>
-          <h1 className="text-5xl md:text-7xl font-bold mb-6 text-white tracking-tight leading-tight">
-            Discover the <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">Extraordinary</span>
+    <div className="page-enter">
+      {/* ── Hero Section ────────────────────────────────── */}
+      <section
+        className="relative overflow-hidden"
+        style={{
+          background: 'linear-gradient(160deg, #F8F7F4 0%, #EEF2FF 50%, #F8F7F4 100%)',
+          paddingTop: '8rem',
+          paddingBottom: '5.5rem',
+        }}
+      >
+        {/* Decorative elements */}
+        <div
+          className="absolute top-0 right-0 w-[600px] h-[600px] pointer-events-none"
+          style={{
+            background: 'radial-gradient(circle at 70% 30%, rgba(30,58,138,0.06) 0%, transparent 70%)',
+          }}
+          aria-hidden="true"
+        />
+        <div
+          className="absolute bottom-0 left-0 w-80 h-80 pointer-events-none"
+          style={{
+            background: 'radial-gradient(circle, rgba(184,149,42,0.05) 0%, transparent 70%)',
+          }}
+          aria-hidden="true"
+        />
+
+        <div className="container-xl relative">
+          {/* Eyebrow */}
+          <div className="flex justify-center" style={{ marginBottom: '2rem' }}>
+            <span className="badge badge-primary flex items-center gap-1.5">
+              <Award size={11} />
+              India's Premium Hotel Discovery Platform
+            </span>
+          </div>
+
+          {/* Heading */}
+          <h1
+            className="text-hero text-center font-heading"
+            style={{ color: 'var(--color-text-primary)', marginBottom: '1.25rem' }}
+          >
+            Find Your Perfect{' '}
+            <span className="relative inline-block" style={{ color: 'var(--color-primary)' }}>
+              Stay
+              <svg
+                className="absolute left-0 w-full"
+                style={{ bottom: '-6px' }}
+                height="8"
+                viewBox="0 0 200 8"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M2 6 C50 2, 150 2, 198 6"
+                  stroke="#B8952A"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </svg>
+            </span>
           </h1>
-          <p className="text-gray-400 text-lg md:text-xl mb-12 max-w-2xl mx-auto font-light leading-relaxed">
-            Experience luxury like never before with our curated collection of premium hotels across India.
+
+          <p
+            className="text-center"
+            style={{
+              color: 'var(--color-text-muted)',
+              lineHeight: '1.75',
+              fontWeight: '400',
+              fontSize: '1.0625rem',
+              maxWidth: '44rem',
+              marginBottom: '3rem',
+              marginInline: 'auto',
+            }}
+          >
+            Curated luxury hotels, seamless booking, and unforgettable experiences across India.
           </p>
 
-          <div className="glass-dark rounded-[2.5rem] p-3 flex flex-col md:flex-row gap-3 shadow-2xl max-w-5xl mx-auto border border-white/10 items-stretch relative z-[100]">
+          {/* Search Bar */}
+          <div
+            style={{
+              maxWidth: '880px',
+              margin: '0 auto',
+              background: 'var(--color-surface)',
+              border: '1px solid var(--color-border)',
+              borderRadius: '16px',
+              boxShadow: 'var(--shadow-xl)',
+              padding: '8px',
+              display: 'flex',
+              flexDirection: 'row',
+              gap: '6px',
+              alignItems: 'stretch',
+            }}
+          >
             {/* Location */}
-            <label className="flex-[1.5] flex flex-col items-start px-6 py-2 bg-white/5 rounded-3xl border border-white/10 focus-within:border-indigo-500/50 transition-all group cursor-text">
-              <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-1 group-focus-within:text-indigo-300">Location</span>
-              <div className="flex items-center w-full gap-3 h-8">
-                <MapPin size={16} className="text-indigo-400 shrink-0" />
-                <input
-                  type="text"
-                  placeholder="Where are you going?"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleInitialSearch()}
-                  className="w-full bg-transparent text-white text-sm outline-none placeholder:text-gray-500 font-medium"
-                />
-              </div>
+            <label
+              style={{
+                flex: '2 1 220px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                padding: '14px 20px',
+                borderRadius: '10px',
+                background: 'var(--color-bg)',
+                cursor: 'text',
+                minWidth: 0,
+              }}
+            >
+              <span
+                className="input-label"
+                style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '6px' }}
+              >
+                <MapPin size={10} style={{ color: 'var(--color-gold)', flexShrink: 0 }} />
+                Destination
+              </span>
+              <input
+                type="text"
+                placeholder="City, hotel, or area..."
+                value={location}
+                onChange={e => setLocation(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && handleSearch()}
+                style={{
+                  background: 'transparent', border: 'none', outline: 'none',
+                  width: '100%', fontSize: '0.9rem', fontWeight: '500',
+                  color: 'var(--color-text-primary)', fontFamily: 'inherit',
+                }}
+                aria-label="Search destination"
+              />
             </label>
+
+            {/* Divider */}
+            <div style={{ width: '1px', background: 'var(--color-border)', margin: '10px 0', flexShrink: 0 }} aria-hidden="true" />
 
             {/* Dates */}
-            <label className="flex-[1.5] flex flex-col items-start px-6 py-2 bg-white/5 rounded-3xl border border-white/10 focus-within:border-indigo-500/50 transition-all group cursor-pointer relative">
-              <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-1 group-focus-within:text-indigo-300">Stay Dates</span>
-              <div className="flex items-center w-full justify-between h-8 relative">
-                <DatePicker
-                  selected={startDate}
-                  onChange={(dates) => { const [start, end] = dates; setStartDate(start); setEndDate(end) }}
-                  startDate={startDate}
-                  endDate={endDate}
-                  selectsRange
-                  minDate={new Date()}
-                  placeholderText="Select Check-in and Check-out"
-                  className="bg-transparent text-white text-sm outline-none placeholder:text-gray-500 font-medium w-full cursor-pointer"
-                  dateFormat="MMM dd, yyyy"
-                  onKeyDown={(e) => e.preventDefault()}
-                  wrapperClassName="w-full"
-                  popperPlacement="bottom"
-                  monthsShown={1}
-                  popperModifiers={[{ name: 'offset', options: { offset: [0, 40] } }]}
-                />
-                <CalendarDays size={16} className="text-indigo-400 group-hover:scale-110 transition-transform pointer-events-none shrink-0" />
-              </div>
+            <label
+              style={{
+                flex: '2 1 200px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                padding: '14px 20px',
+                borderRadius: '10px',
+                background: 'var(--color-bg)',
+                cursor: 'pointer',
+                minWidth: 0,
+                position: 'relative',
+              }}
+            >
+              <span
+                className="input-label"
+                style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '6px' }}
+              >
+                <CalendarDays size={10} style={{ color: 'var(--color-gold)', flexShrink: 0 }} />
+                Stay Dates
+              </span>
+              <DatePicker
+                selected={startDate}
+                onChange={dates => { const [s, e] = dates; setStartDate(s); setEndDate(e) }}
+                startDate={startDate}
+                endDate={endDate}
+                selectsRange
+                minDate={new Date()}
+                placeholderText="Check-in → Check-out"
+                dateFormat="MMM d, yyyy"
+                onKeyDown={e => e.preventDefault()}
+                wrapperClassName="datepicker-wrapper"
+                popperPlacement="bottom"
+                monthsShown={1}
+                className="datepicker-input"
+              />
             </label>
+
+            {/* Divider */}
+            <div style={{ width: '1px', background: 'var(--color-border)', margin: '10px 0', flexShrink: 0 }} aria-hidden="true" />
 
             {/* Rooms */}
-            <label className="flex-1 flex flex-col items-start px-6 py-2 bg-white/5 rounded-3xl border border-white/10 focus-within:border-indigo-500/50 transition-all group cursor-text">
-              <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-1 group-focus-within:text-indigo-300">Rooms</span>
-              <div className="flex items-center w-full gap-3 h-8">
-                <Bed size={16} className="text-indigo-400 shrink-0" />
-                <input
-                  type="number"
-                  min="1"
-                  value={rooms}
-                  onChange={(e) => setRooms(e.target.value)}
-                  onBlur={() => { if (!rooms || rooms < 1) setRooms(1) }}
-                  className="bg-transparent text-white text-sm outline-none placeholder:text-gray-500 font-medium w-full"
-                />
-              </div>
+            <label
+              style={{
+                flex: '0 0 120px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                padding: '14px 20px',
+                borderRadius: '10px',
+                background: 'var(--color-bg)',
+                cursor: 'text',
+              }}
+            >
+              <span
+                className="input-label"
+                style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '6px' }}
+              >
+                <Bed size={10} style={{ color: 'var(--color-gold)', flexShrink: 0 }} />
+                Rooms
+              </span>
+              <input
+                type="number"
+                min="1"
+                value={rooms}
+                onChange={e => setRooms(e.target.value)}
+                onBlur={() => { if (!rooms || rooms < 1) setRooms(1) }}
+                style={{
+                  background: 'transparent', border: 'none', outline: 'none',
+                  width: '100%', fontSize: '0.9rem', fontWeight: '500',
+                  color: 'var(--color-text-primary)', fontFamily: 'inherit',
+                }}
+                aria-label="Number of rooms"
+              />
             </label>
 
+            {/* Search Button */}
             <button
-              onClick={handleInitialSearch}
-              disabled={loading}
-              className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-800 text-white font-bold px-12 rounded-3xl transition-all shadow-lg shadow-indigo-600/30 active:scale-95 cursor-pointer border-none py-4 md:py-0 flex items-center gap-2"
+              onClick={handleSearch}
+              disabled={loading || !location.trim()}
+              className="btn btn-primary"
+              style={{ borderRadius: '10px', padding: '0 28px', fontSize: '0.9375rem', flexShrink: 0, minWidth: '120px', alignSelf: 'stretch' }}
+              aria-label="Search hotels"
+              id="search-btn"
             >
-              {loading ? 'Searching...' : (<><Search size={16} /> Explore</>)}
+              {loading
+                ? <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ width: '15px', height: '15px', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.8s linear infinite', display: 'inline-block', flexShrink: 0 }} />
+                    Searching
+                  </span>
+                : <><Search size={16} style={{ marginRight: '6px' }} />Search</>
+              }
             </button>
           </div>
-        </div>
 
-        {/* Decorative blobs */}
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-indigo-600/20 rounded-full blur-[120px] -z-10"></div>
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-[120px] -z-10"></div>
+          {/* Popular Destinations */}
+          {!searched && (
+            <div style={{ marginTop: '2.25rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px' }}>
+              <span className="text-label" style={{ color: 'var(--color-text-light)' }}>Popular Destinations</span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px' }}>
+                {POPULAR_CITIES.map(city => (
+                  <button
+                    key={city}
+                    onClick={() => handleSearchByCity(city)}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: '6px',
+                      fontSize: '0.875rem', fontWeight: '500',
+                      padding: '8px 18px', borderRadius: '9999px',
+                      border: '1px solid var(--color-border)',
+                      background: 'var(--color-surface)',
+                      color: 'var(--color-text-secondary)',
+                      fontFamily: 'inherit', cursor: 'pointer',
+                      transition: 'all 150ms ease',
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.borderColor = 'var(--color-primary)'
+                      e.currentTarget.style.color = 'var(--color-primary)'
+                      e.currentTarget.style.background = '#EEF2FF'
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.borderColor = 'var(--color-border)'
+                      e.currentTarget.style.color = 'var(--color-text-secondary)'
+                      e.currentTarget.style.background = 'var(--color-surface)'
+                    }}
+                  >
+                    <MapPin size={12} style={{ color: 'var(--color-gold)' }} />
+                    {city}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </section>
 
-      {/* Filters */}
-      {searched && (
-        <section className="max-w-6xl mx-auto px-6 mt-12 scroll-mt-24 relative z-10" id="results">
-          <div className="glass rounded-[2rem] p-6 flex flex-wrap gap-4 items-center shadow-xl border border-white/40">
-            <div className="flex items-center gap-2 mr-4">
-              <span className="w-8 h-8 bg-indigo-100 text-indigo-600 rounded-lg flex items-center justify-center">
-                <Search size={14} />
-              </span>
-              <span className="text-sm font-bold text-gray-800 uppercase tracking-wider">Refine</span>
+      {/* ── Trust Badges ─────────────────────────────────── */}
+      {!searched && (
+        <section
+          style={{ padding: '4rem 0', borderTop: '1px solid var(--color-border)', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)' }}
+        >
+          <div className="container-xl">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {TRUST_BADGES.map(({ icon: Icon, label, desc }) => (
+                <div key={label} className="flex items-start gap-4">
+                  <div
+                    className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+                    style={{ background: '#EEF2FF' }}
+                    aria-hidden="true"
+                  >
+                    <Icon size={18} style={{ color: 'var(--color-primary)' }} />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold mb-0.5" style={{ color: 'var(--color-text-primary)' }}>
+                      {label}
+                    </h3>
+                    <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>{desc}</p>
+                  </div>
+                </div>
+              ))}
             </div>
-
-            <div className="flex flex-wrap gap-3 flex-1">
-              <CustomSelect
-                value={priceFilter}
-                onChange={(val) => { setPriceFilter(val); setPage(1) }}
-                placeholder="Price Range"
-                options={[
-                  { label: 'All Prices', value: 'all' },
-                  { label: 'Under ₹1,500', value: 'under1500' },
-                  { label: '₹1,500 – ₹4,000', value: '1500to4000' },
-                  { label: 'Above ₹4,000', value: 'above4000' }
-                ]}
-              />
-              <CustomSelect
-                value={ratingFilter}
-                onChange={(val) => { setRatingFilter(val); setPage(1) }}
-                placeholder="All Ratings"
-                options={[
-                  { label: 'All Ratings', value: 'all' },
-                  { label: '⭐ 4.5+', value: '4.5' },
-                  { label: '⭐ 4.0+', value: '4.0' },
-                  { label: '⭐ 3.5+', value: '3.5' }
-                ]}
-              />
-              <CustomSelect
-                value={sortBy}
-                onChange={(val) => { setSortBy(val); setPage(1) }}
-                placeholder="Sort By"
-                options={[
-                  { label: 'Default Sort', value: 'default' },
-                  { label: 'Price: Low to High', value: 'priceLow' },
-                  { label: 'Price: High to Low', value: 'priceHigh' },
-                  { label: 'Popularity', value: 'popularity' }
-                ]}
-              />
-            </div>
-
-            {(priceFilter !== 'all' || ratingFilter !== 'all' || sortBy !== 'default' || selectedAmenities.length > 0) && (
-              <button onClick={resetFilters} className="px-4 py-2 bg-red-50 text-red-500 hover:bg-red-100 rounded-xl text-xs font-bold transition-all cursor-pointer border-none ml-auto">
-                Reset
-              </button>
-            )}
-          </div>
-
-          {/* Amenities Pills */}
-          <div className="mt-4 flex items-center gap-3 overflow-x-auto pb-2 scrollbar-hide">
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-widest whitespace-nowrap">Amenities:</span>
-            {amenitiesList.map(amenity => (
-              <button
-                key={amenity}
-                onClick={() => toggleAmenity(amenity)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer border ${
-                  selectedAmenities.includes(amenity)
-                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/20'
-                    : 'bg-white text-gray-600 border-gray-100 hover:border-indigo-200'
-                }`}
-              >
-                {amenity}
-              </button>
-            ))}
           </div>
         </section>
       )}
 
-      {/* Results */}
-      <section className="max-w-6xl mx-auto px-4 py-10 relative z-10">
+      {/* ── Filters (when searched) ───────────────────────── */}
+      {/* ── Filters (when searched) ───────────────────────── */}
+      {searched && (
+        <section
+          id="results"
+          className="sticky top-[72px] z-50 py-3.5 border-b"
+          style={{ background: 'rgba(248,247,244,0.96)', backdropFilter: 'blur(12px)', borderColor: 'var(--color-border)' }}
+        >
+          <div className="container-xl">
+            <div className="flex flex-col gap-3">
+              {/* Top Row: Dropdowns & Actions */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-2 mr-1">
+                    <SlidersHorizontal size={13} style={{ color: 'var(--color-text-muted)' }} />
+                    <span className="text-label" style={{ color: 'var(--color-text-muted)', fontSize: '10px' }}>Filters</span>
+                  </div>
 
-        {!loading && searched && hotels.length === 0 && (
-          <div className="text-center py-20">
-            <div className="flex justify-center mb-4"><Map size={64} className="text-gray-300" /></div>
-            <h3 className="text-xl font-bold text-gray-800 mb-2">No properties found</h3>
-            <p className="text-gray-500">Try adjusting your filters or searching for a different city.</p>
-            <button onClick={clearSearch} className="mt-6 text-indigo-600 font-bold hover:underline cursor-pointer bg-transparent border-none">
-              Clear all and start over
-            </button>
+                  <CustomSelect
+                    value={priceFilter}
+                    onChange={val => { setPriceFilter(val); setPage(1) }}
+                    placeholder="Price Range"
+                    options={[
+                      { label: 'Any Price', value: 'all' },
+                      { label: 'Under ₹1,500', value: 'under1500' },
+                      { label: '₹1,500 – ₹4,000', value: '1500to4000' },
+                      { label: 'Above ₹4,000', value: 'above4000' }
+                    ]}
+                  />
+                  <CustomSelect
+                    value={ratingFilter}
+                    onChange={val => { setRatingFilter(val); setPage(1) }}
+                    placeholder="Rating"
+                    options={[
+                      { label: 'Any Rating', value: 'all' },
+                      { label: '4.5 & above', value: '4.5' },
+                      { label: '4.0 & above', value: '4.0' },
+                      { label: '3.5 & above', value: '3.5' }
+                    ]}
+                  />
+                  <CustomSelect
+                    value={sortBy}
+                    onChange={val => { setSortBy(val); setPage(1) }}
+                    placeholder="Sort By"
+                    options={[
+                      { label: 'Best Match', value: 'default' },
+                      { label: 'Price: Low to High', value: 'priceLow' },
+                      { label: 'Price: High to Low', value: 'priceHigh' },
+                      { label: 'Top Rated', value: 'popularity' }
+                    ]}
+                  />
+                </div>
+
+                {/* Actions */}
+                <div className="flex items-center gap-3">
+                  {hasFilters && (
+                    <button
+                      onClick={resetFilters}
+                      className="text-[11px] font-bold uppercase tracking-wider px-3.5 py-2 rounded-lg transition-all cursor-pointer border"
+                      style={{ background: '#FEF2F2', color: '#DC2626', borderColor: '#FEE2E2' }}
+                    >
+                      Reset
+                    </button>
+                  )}
+                  <button
+                    onClick={clearSearch}
+                    className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer border-none transition-colors bg-transparent"
+                    style={{ color: 'var(--color-text-muted)' }}
+                    onMouseEnter={e => e.currentTarget.style.color = 'var(--color-text-primary)'}
+                    onMouseLeave={e => e.currentTarget.style.color = 'var(--color-text-muted)'}
+                  >
+                    <X size={13} /> Clear search
+                  </button>
+                </div>
+              </div>
+
+              {/* Bottom Row: Amenity Pills */}
+              <div 
+                className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-dashed" 
+                style={{ borderColor: 'var(--color-border)' }}
+              >
+                <span className="text-[10px] font-bold uppercase tracking-wider mr-2" style={{ color: 'var(--color-text-light)' }}>
+                  Amenities:
+                </span>
+                <div className="flex gap-1.5 flex-wrap">
+                  {AMENITIES_LIST.map(a => (
+                    <button
+                      key={a}
+                      onClick={() => toggleAmenity(a)}
+                      className="text-[11px] font-semibold px-3 py-1 rounded-full cursor-pointer border transition-all"
+                      style={
+                        selectedAmenities.includes(a)
+                          ? { background: 'var(--color-primary)', color: 'white', borderColor: 'var(--color-primary)' }
+                          : { background: 'var(--color-surface)', color: 'var(--color-text-secondary)', borderColor: 'var(--color-border)' }
+                      }
+                      aria-pressed={selectedAmenities.includes(a)}
+                    >
+                      {a}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
-        )}
+        </section>
+      )}
 
-        {!searched && (
-          <div className="text-center">
-            <p className="text-gray-500 font-medium mb-6 uppercase tracking-widest text-xs">Popular Destinations</p>
-            <div className="flex flex-wrap justify-center gap-3">
-              {['Surat', 'Mumbai', 'Delhi', 'Bangalore', 'Ahmedabad', 'Jaipur', 'Goa'].map((city) => (
-                <button
-                  key={city}
-                  onClick={() => handleSearchByCity(city)}
-                  className="px-6 py-3 bg-white border border-gray-100 rounded-2xl text-sm font-semibold text-gray-700 hover:border-indigo-400 hover:text-indigo-600 hover:shadow-md transition-all cursor-pointer flex items-center gap-2"
-                >
-                  <MapPin size={13} className="text-indigo-400" />{city}
-                </button>
-              ))}
+      {/* ── Results ──────────────────────────────────────── */}
+      <section className="container-xl pt-8 pb-16">
+
+        {/* Results Header */}
+        {searched && (hotels.length > 0 || loading) && (
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h2 className="text-page-title mb-1" style={{ color: 'var(--color-text-primary)' }}>
+                Hotels in{' '}
+                <span style={{ color: 'var(--color-primary)' }}>{location}</span>
+              </h2>
+              {!loading && (
+                <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>
+                  {totalCount} {totalCount === 1 ? 'property' : 'properties'} found
+                </p>
+              )}
             </div>
           </div>
         )}
 
-        {searched && hotels.length > 0 && (
-          <div className="flex items-center justify-between mb-8">
-            <p className="text-sm text-gray-500">
-              Showing <span className="font-bold text-gray-800">{hotels.length}</span> of {totalCount} properties
+        {/* Loading Skeletons */}
+        {loading && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3, 4, 5, 6].map(n => <HotelCardSkeleton key={n} />)}
+          </div>
+        )}
+
+        {/* Empty State */}
+        {!loading && searched && hotels.length === 0 && (
+          <div
+            className="text-center py-24 rounded-2xl"
+            style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+          >
+            <div
+              className="w-16 h-16 rounded-2xl mx-auto mb-5 flex items-center justify-center"
+              style={{ background: '#EEF2FF' }}
+              aria-hidden="true"
+            >
+              <MapPin size={28} style={{ color: 'var(--color-primary)' }} />
+            </div>
+            <h3 className="text-section-title mb-2" style={{ color: 'var(--color-text-primary)' }}>
+              No hotels found
+            </h3>
+            <p className="text-sm mb-8 max-w-xs mx-auto" style={{ color: 'var(--color-text-muted)' }}>
+              Try adjusting your search filters or exploring a different destination.
             </p>
             <button
               onClick={clearSearch}
-              className="text-sm text-gray-400 hover:text-red-500 font-medium cursor-pointer bg-transparent border-none flex items-center gap-1 transition-colors"
+              className="btn btn-outline"
             >
-              <X size={14} /> Clear Search
+              Start Over
             </button>
           </div>
         )}
 
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-            {[1, 2, 3].map(n => (
-              <div key={n} className="h-[400px] bg-gray-100 rounded-3xl animate-pulse"></div>
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-            {hotels.map((hotel) => (
-              <HotelCard key={hotel.id} hotel={hotel} />
-            ))}
+        {/* Hotel Grid */}
+        {!loading && hotels.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {hotels.map(hotel => <HotelCard key={hotel.id} hotel={hotel} />)}
           </div>
         )}
 
         {/* Pagination */}
-        {searched && totalPages > 1 && (
-          <div className="flex justify-center items-center gap-2 mt-16">
+        {searched && !loading && totalPages > 1 && (
+          <div className="flex justify-center items-center gap-1.5 mt-12" role="navigation" aria-label="Pagination">
             <button
               disabled={page === 1}
               onClick={() => setPage(p => p - 1)}
-              className="w-10 h-10 rounded-xl border border-gray-200 flex items-center justify-center hover:border-indigo-500 hover:text-indigo-600 disabled:opacity-30 transition-all cursor-pointer bg-white"
+              className="w-9 h-9 rounded-lg flex items-center justify-center border transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+              style={{ background: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text-secondary)' }}
+              aria-label="Previous page"
             >
-              <ChevronLeft size={16} />
+              <ChevronLeft size={15} />
             </button>
 
             {[...Array(totalPages)].map((_, i) => (
               <button
                 key={i + 1}
                 onClick={() => setPage(i + 1)}
-                className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm transition-all cursor-pointer border-none ${
+                className="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-semibold transition-all cursor-pointer border"
+                style={
                   page === i + 1
-                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30'
-                    : 'bg-white text-gray-600 hover:bg-gray-50'
-                }`}
+                    ? { background: 'var(--color-primary)', color: 'white', borderColor: 'var(--color-primary)' }
+                    : { background: 'var(--color-surface)', color: 'var(--color-text-secondary)', borderColor: 'var(--color-border)' }
+                }
+                aria-label={`Page ${i + 1}`}
+                aria-current={page === i + 1 ? 'page' : undefined}
               >
                 {i + 1}
               </button>
@@ -380,14 +600,16 @@ function Home() {
             <button
               disabled={page === totalPages}
               onClick={() => setPage(p => p + 1)}
-              className="w-10 h-10 rounded-xl border border-gray-200 flex items-center justify-center hover:border-indigo-500 hover:text-indigo-600 disabled:opacity-30 transition-all cursor-pointer bg-white"
+              className="w-9 h-9 rounded-lg flex items-center justify-center border transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+              style={{ background: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text-secondary)' }}
+              aria-label="Next page"
             >
-              <ChevronRight size={16} />
+              <ChevronRight size={15} />
             </button>
           </div>
         )}
       </section>
-    </>
+    </div>
   )
 }
 

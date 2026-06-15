@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { ChevronDown } from 'lucide-react'
 
 function CustomSelect({ value, onChange, options, placeholder }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -17,21 +18,43 @@ function CustomSelect({ value, onChange, options, placeholder }) {
   }, [])
 
   return (
-    <div className="relative min-w-[160px]" ref={containerRef}>
+    <div className="relative min-w-[150px]" ref={containerRef}>
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full text-left px-6 py-3.5 rounded-2xl glass border border-white/40 text-gray-800 font-semibold shadow-sm hover:bg-white/60 transition-all flex items-center justify-between group"
+        className="w-full text-left px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all flex items-center justify-between group cursor-pointer"
+        style={{
+          background: 'var(--color-surface)',
+          borderColor: 'var(--color-border)',
+          color: 'var(--color-text-secondary)',
+          boxShadow: 'var(--shadow-xs)'
+        }}
+        onMouseEnter={e => {
+          e.currentTarget.style.borderColor = 'var(--color-gold)'
+        }}
+        onMouseLeave={e => {
+          if (!isOpen) {
+            e.currentTarget.style.borderColor = 'var(--color-border)'
+          }
+        }}
       >
         <span>{selectedOption ? selectedOption.label : placeholder}</span>
-        <span className={`transition-transform duration-300 ${isOpen ? 'rotate-180' : ''} text-gray-400 group-hover:text-indigo-600`}>
-          ▼
-        </span>
+        <ChevronDown 
+          size={14} 
+          className={`transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}
+          style={{ color: 'var(--color-text-muted)' }}
+        />
       </button>
 
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-3 z-50 glass-dark border border-white/10 rounded-3xl overflow-hidden shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200">
-          <div className="py-2">
+        <div 
+          className="absolute top-full left-0 right-0 mt-2 z-50 rounded-2xl overflow-hidden shadow-xl border animate-in fade-in slide-in-from-top-1 duration-150"
+          style={{
+            background: 'var(--color-surface)',
+            borderColor: 'var(--color-border)'
+          }}
+        >
+          <div className="py-1">
             {options.map((opt) => (
               <div
                 key={opt.value}
@@ -39,11 +62,28 @@ function CustomSelect({ value, onChange, options, placeholder }) {
                   onChange(opt.value)
                   setIsOpen(false)
                 }}
-                className={`px-6 py-3 text-sm cursor-pointer transition-colors ${
+                className={`px-4 py-2.5 text-xs font-semibold cursor-pointer transition-colors ${
                   value === opt.value 
-                    ? 'bg-indigo-600 text-white font-bold' 
-                    : 'text-gray-300 hover:bg-white/10'
+                    ? 'font-bold' 
+                    : ''
                 }`}
+                style={
+                  value === opt.value
+                    ? { background: 'var(--color-primary)', color: '#ffffff' }
+                    : { color: 'var(--color-text-secondary)' }
+                }
+                onMouseEnter={e => {
+                  if (value !== opt.value) {
+                    e.currentTarget.style.background = 'var(--color-bg-alt)'
+                    e.currentTarget.style.color = 'var(--color-text-primary)'
+                  }
+                }}
+                onMouseLeave={e => {
+                  if (value !== opt.value) {
+                    e.currentTarget.style.background = 'transparent'
+                    e.currentTarget.style.color = 'var(--color-text-secondary)'
+                  }
+                }}
               >
                 {opt.label}
               </div>
@@ -56,3 +96,4 @@ function CustomSelect({ value, onChange, options, placeholder }) {
 }
 
 export default CustomSelect
+
