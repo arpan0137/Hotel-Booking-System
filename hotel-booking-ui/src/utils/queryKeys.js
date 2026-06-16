@@ -12,6 +12,11 @@ export const queryKeys = {
   },
   dashboard: {
     admin: ['dashboard', 'admin'],
+    stats: (year) => ['dashboard', 'stats', year],
+    adminStats: (year) => ['dashboard', 'admin-stats', year],
+  },
+  reports: {
+    preview: (params) => ['reports', 'preview', params],
   },
   admin: {
     pendingRequests: ['admin', 'pendingRequests'],

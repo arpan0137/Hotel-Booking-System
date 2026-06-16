@@ -2,17 +2,35 @@ import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 import { queryKeys } from '../../utils/queryKeys';
 
-const fetchDashboardStats = async () => {
-  const { data } = await apiClient.get('/api/dashboard/stats');
+// ── Hotel Admin ──────────────────────────────────────────────────────────────
+
+const fetchDashboardStats = async (year) => {
+  const { data } = await apiClient.get('/api/dashboard/stats', { params: { year } });
   return data;
 };
 
-export const useDashboardStats = () => {
+export const useDashboardStats = (year) => {
   return useQuery({
-    queryKey: queryKeys.dashboard.admin,
-    queryFn: fetchDashboardStats,
+    queryKey: queryKeys.dashboard.stats(year),
+    queryFn: () => fetchDashboardStats(year),
   });
 };
+
+// ── Super Admin ──────────────────────────────────────────────────────────────
+
+const fetchAdminStats = async (year) => {
+  const { data } = await apiClient.get('/api/dashboard/admin-stats', { params: { year } });
+  return data;
+};
+
+export const useAdminStats = (year) => {
+  return useQuery({
+    queryKey: queryKeys.dashboard.adminStats(year),
+    queryFn: () => fetchAdminStats(year),
+  });
+};
+
+// ── Shared ───────────────────────────────────────────────────────────────────
 
 const fetchMyHotels = async () => {
   const { data } = await apiClient.get('/api/hotels/my');

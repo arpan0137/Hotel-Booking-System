@@ -12,8 +12,10 @@ import RegisterHotelAdmin from './pages/RegisterHotelAdmin'
 import Bookings from './pages/Bookings'
 import HotelDetails from './pages/HotelDetails'
 import AdminPanel from './pages/AdminPanel'
+import AdminAnalytics from './pages/AdminAnalytics'
 import HotelAdminDashboard from './pages/HotelAdminDashboard'
 import ManageRooms from './pages/ManageRooms'
+import Reports from './pages/Reports'
 import AboutUs from './pages/AboutUs'
 import CancellationPolicy from './pages/CancellationPolicy'
 import './App.css'
@@ -59,6 +61,18 @@ function App() {
                 <Route path="/admin" element={
                   <ProtectedRoute allowedRoles={['super_admin']}>
                     <AdminPanel />
+                  </ProtectedRoute>
+                } />
+                <Route path="/admin/analytics" element={
+                  <ProtectedRoute allowedRoles={['super_admin']}>
+                    <AdminAnalytics />
+                  </ProtectedRoute>
+                } />
+
+                {/* Reports — hotel_admin + super_admin */}
+                <Route path="/reports" element={
+                  <ProtectedRoute allowedRoles={['hotel_admin', 'super_admin']}>
+                    <Reports />
                   </ProtectedRoute>
                 } />
               </Routes>

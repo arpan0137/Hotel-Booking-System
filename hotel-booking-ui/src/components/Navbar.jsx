@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import {
   Hotel, Calendar, LayoutDashboard, LogOut,
-  Menu, X, ChevronDown, Shield, Building2, Home
+  Menu, X, ChevronDown, Shield, Building2, Home,
+  BarChart2, FileText
 } from 'lucide-react'
 
 function Navbar() {
@@ -88,6 +89,7 @@ function Navbar() {
               <>
                 <NavLink to="/" active={isActive('/')} icon={<Home size={14} />}>Home</NavLink>
                 <NavLink to="/hotel-admin" active={isActive('/hotel-admin')} icon={<LayoutDashboard size={14} />}>Dashboard</NavLink>
+                <NavLink to="/reports" active={isActive('/reports')} icon={<FileText size={14} />}>Reports</NavLink>
               </>
             )}
 
@@ -96,6 +98,8 @@ function Navbar() {
               <>
                 <NavLink to="/" active={isActive('/')} icon={<Home size={14} />}>Home</NavLink>
                 <NavLink to="/admin" active={isActive('/admin')} icon={<Shield size={14} />}>Admin Panel</NavLink>
+                <NavLink to="/admin/analytics" active={isActive('/admin/analytics')} icon={<BarChart2 size={14} />}>Analytics</NavLink>
+                <NavLink to="/reports" active={isActive('/reports')} icon={<FileText size={14} />}>Reports</NavLink>
               </>
             )}
           </div>
@@ -224,15 +228,18 @@ function Navbar() {
             )}
 
             {user?.role === 'hotel_admin' && (
-              <MobileNavLink to="/hotel-admin" active={isActive('/hotel-admin')} onClick={() => setMenuOpen(false)}>
-                Dashboard
-              </MobileNavLink>
+              <>
+                <MobileNavLink to="/hotel-admin" active={isActive('/hotel-admin')} onClick={() => setMenuOpen(false)}>Dashboard</MobileNavLink>
+                <MobileNavLink to="/reports" active={isActive('/reports')} onClick={() => setMenuOpen(false)}>Reports</MobileNavLink>
+              </>
             )}
 
             {user?.role === 'super_admin' && (
-              <MobileNavLink to="/admin" active={isActive('/admin')} onClick={() => setMenuOpen(false)}>
-                Admin Panel
-              </MobileNavLink>
+              <>
+                <MobileNavLink to="/admin" active={isActive('/admin')} onClick={() => setMenuOpen(false)}>Admin Panel</MobileNavLink>
+                <MobileNavLink to="/admin/analytics" active={isActive('/admin/analytics')} onClick={() => setMenuOpen(false)}>Analytics</MobileNavLink>
+                <MobileNavLink to="/reports" active={isActive('/reports')} onClick={() => setMenuOpen(false)}>Reports</MobileNavLink>
+              </>
             )}
 
             {user && (
