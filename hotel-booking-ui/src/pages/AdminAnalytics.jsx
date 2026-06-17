@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   DollarSign, TrendingUp, Hotel, Users,
-  XCircle, RefreshCw, Star, FileText
+  XCircle, RefreshCw, Star, FileText, BadgePercent
 } from 'lucide-react'
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar,
@@ -36,12 +36,14 @@ function AdminAnalytics() {
   }))
 
   const statCards = [
-    { label: 'Platform Revenue',    value: `₹${(stats.totalRevenue || 0).toLocaleString()}`,        icon: DollarSign, bg: 'rgba(184,149,42,0.1)',  color: 'var(--color-gold)' },
-    { label: 'Total Bookings',      value: stats.totalBookings || 0,                                 icon: TrendingUp, bg: 'rgba(30,58,138,0.08)',   color: 'var(--color-primary)' },
-    { label: 'Total Hotels',        value: stats.totalHotels || 0,                                   icon: Hotel,      bg: 'rgba(59,130,246,0.08)',  color: 'var(--color-secondary)' },
-    { label: 'Total Users',         value: stats.totalUsers || 0,                                    icon: Users,      bg: 'rgba(16,185,129,0.08)',  color: '#10B981' },
-    { label: 'Cancellations',       value: `${stats.cancellationCount || 0} (${stats.cancellationRate || 0}%)`, icon: XCircle, bg: 'rgba(239,68,68,0.08)', color: '#EF4444' },
-    { label: 'Total Refunds',       value: `₹${(stats.totalRefundsIssued || 0).toLocaleString()}`,  icon: RefreshCw,  bg: 'rgba(245,158,11,0.08)', color: '#F59E0B' },
+    { label: 'Platform Revenue',    value: `₹${(stats.totalRevenue || 0).toLocaleString()}`,                 icon: DollarSign,   bg: 'rgba(184,149,42,0.1)',  color: 'var(--color-gold)' },
+    { label: 'Commission Earned',   value: `₹${(stats.totalCommissionEarned || 0).toLocaleString()}`,        icon: BadgePercent, bg: 'rgba(184,149,42,0.08)', color: 'var(--color-gold)' },
+    { label: 'Total Bookings',      value: stats.totalBookings || 0,                                          icon: TrendingUp,   bg: 'rgba(30,58,138,0.08)',  color: 'var(--color-primary)' },
+    { label: 'Total Hotels',        value: stats.totalHotels || 0,                                            icon: Hotel,        bg: 'rgba(59,130,246,0.08)', color: 'var(--color-secondary)' },
+    { label: 'Total Users',         value: stats.totalUsers || 0,                                             icon: Users,        bg: 'rgba(16,185,129,0.08)', color: '#10B981' },
+    { label: 'Cancellations',       value: `${stats.cancellationCount || 0} (${stats.cancellationRate || 0}%)`, icon: XCircle,    bg: 'rgba(239,68,68,0.08)',  color: '#EF4444' },
+    { label: 'Total Refunds',       value: `₹${(stats.totalRefundsIssued || 0).toLocaleString()}`,           icon: RefreshCw,    bg: 'rgba(245,158,11,0.08)', color: '#F59E0B' },
+    { label: 'Hotel Payouts',       value: `₹${(stats.totalHotelPayouts || 0).toLocaleString()}`,            icon: DollarSign,   bg: 'rgba(99,102,241,0.08)', color: '#6366F1' },
   ]
 
   const ub = stats.userBreakdown || {}
@@ -66,6 +68,9 @@ function AdminAnalytics() {
           >
             {YEAR_OPTIONS.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
+          <Link to="/admin/commission" className="flex items-center gap-2 btn btn-outline btn-sm">
+            <BadgePercent size={14} /> Commission
+          </Link>
           <Link to="/reports" className="flex items-center gap-2 btn btn-primary btn-sm">
             <FileText size={14} /> Reports
           </Link>
@@ -73,7 +78,7 @@ function AdminAnalytics() {
       </div>
 
       {/* Stat Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         {statCards.map(({ label, value, icon: Icon, bg, color }) => (
           <div key={label} className="p-5 rounded-2xl border flex flex-col gap-3"
             style={{ background: 'var(--color-surface)', borderColor: 'var(--color-border)', boxShadow: 'var(--shadow-sm)' }}>

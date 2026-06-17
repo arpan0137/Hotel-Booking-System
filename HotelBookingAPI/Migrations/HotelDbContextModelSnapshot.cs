@@ -34,8 +34,17 @@ namespace HotelBookingAPI.Migrations
                     b.Property<DateTime>("CheckOutDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<decimal>("CommissionAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("CommissionRate")
+                        .HasColumnType("decimal(5,2)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal>("HotelEarnings")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<Guid>("HotelId")
                         .HasColumnType("uniqueidentifier");
@@ -74,6 +83,42 @@ namespace HotelBookingAPI.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Bookings");
+                });
+
+            modelBuilder.Entity("HotelBookingAPI.Models.CommissionSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("Rate")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.ToTable("CommissionSettings");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            IsActive = true,
+                            Rate = 10.00m,
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
                 });
 
             modelBuilder.Entity("HotelBookingAPI.Models.DailyRoomInventory", b =>
@@ -235,15 +280,15 @@ namespace HotelBookingAPI.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("BedType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("Capacity")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
-
-                    b.Property<string>("BedType")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -265,12 +310,12 @@ namespace HotelBookingAPI.Migrations
                     b.Property<int>("TotalRooms")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("ViewType")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
@@ -345,7 +390,7 @@ namespace HotelBookingAPI.Migrations
                             Id = new Guid("70c2cb13-0e31-45c0-b1f4-166af8c13dd6"),
                             Email = "admin@hotelbooking.com",
                             Name = "Super Admin",
-                            PasswordHash = "$2a$11$1XrKYRI3UFeRpTMeC94WN.T.TI5e3Al.ZW0wdJMgd7xg6oyKIFg6C",
+                            PasswordHash = "$2a$11$/p5M0Uk8JbDLQ/KXvu9jduxfFSlpLbXu.hzdCL6A3wCd89ry5IqSS",
                             Role = "super_admin",
                             Status = "approved"
                         });
@@ -374,6 +419,16 @@ namespace HotelBookingAPI.Migrations
                     b.Navigation("RoomCategory");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("HotelBookingAPI.Models.CommissionSetting", b =>
+                {
+                    b.HasOne("HotelBookingAPI.Models.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("UpdatedByUser");
                 });
 
             modelBuilder.Entity("HotelBookingAPI.Models.DailyRoomInventory", b =>

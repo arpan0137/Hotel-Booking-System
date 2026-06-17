@@ -9,16 +9,20 @@ import { useAuth } from '../context/AuthContext'
 import { useReportPreview, downloadReportCsv } from '../hooks/queries/useReports'
 import { useMyHotels } from '../hooks/queries/useDashboard'
 
-const REPORT_TYPES = [
+const REPORT_TYPES_BASE = [
   { value: 'revenue',     label: 'Revenue Report',     desc: 'Revenue, net income, refunds, and booking values' },
   { value: 'booking',     label: 'Booking Report',      desc: 'All bookings with status breakdown and trends' },
   { value: 'occupancy',   label: 'Occupancy Report',    desc: 'Room and hotel occupancy rates' },
   { value: 'performance', label: 'Performance Report',  desc: 'Hotel-level KPIs, ratings, and comparisons' },
 ]
+const COMMISSION_TYPE = { value: 'commission', label: 'Commission Report', desc: 'Platform commission vs hotel earnings breakdown' }
 
 function Reports() {
   const { user } = useAuth()
   const isAdmin = user?.role === 'super_admin'
+  const REPORT_TYPES = isAdmin
+    ? [...REPORT_TYPES_BASE, COMMISSION_TYPE]
+    : REPORT_TYPES_BASE
 
   const { data: myHotels } = useMyHotels()
 
@@ -341,6 +345,12 @@ function getSummaryItems(preview, type) {
     ]
     case 'occupancy': return []
     case 'performance': return []
+    case 'commission': return [
+      ['Gross Revenue',       fmt(preview.totalGrossRevenue)],
+      ['Platform Commission', fmt(preview.totalCommission)],
+      ['Hotel Earnings',      fmt(preview.totalHotelEarnings)],
+      ['Avg Commission Rate', `${preview.avgCommissionRate ?? 0}%`],
+    ]
     default: return []
   }
 }
@@ -369,6 +379,13 @@ function getTableData(preview, type) {
       const body = (preview.performance || []).map(r => [
         r.hotelName, r.location, '★'.repeat(r.stars), r.rating.toFixed(1),
         r.totalBookings, fmt(r.revenue), pct(r.occupancyRate), pct(r.cancellationRate)
+      ])
+      return { head, body }
+    }
+    case 'commission': {
+      const head = ['Hotel', 'Bookings', 'Gross Revenue', 'Commission', 'Hotel Earnings', 'Rate']
+      const body = (preview.byHotel || []).map(r => [
+        r.hotelName, r.bookings, fmt(r.grossRevenue), fmt(r.totalCommission), fmt(r.hotelEarnings), `${r.avgCommissionRate ?? 0}%`
       ])
       return { head, body }
     }

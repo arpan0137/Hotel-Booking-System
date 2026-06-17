@@ -48,11 +48,20 @@ public class DashboardController : ControllerBase
             .Where(rc => hotelIds.Contains(rc.HotelId))
             .ToListAsync();
 
+        // Current commission rate
+        var commissionSetting = await _context.CommissionSettings
+            .Where(c => c.IsActive)
+            .OrderByDescending(c => c.Id)
+            .FirstOrDefaultAsync();
+        var currentCommissionRate = commissionSetting?.Rate ?? 10m;
+
         // All-time aggregates
         var confirmedBookings  = bookings.Where(b => b.Status == "Confirmed" || b.Status == "Completed").ToList();
         var cancelledBookings  = bookings.Where(b => b.Status == "Cancelled").ToList();
 
         var totalRevenue       = confirmedBookings.Sum(b => b.TotalPrice);
+        var totalCommission    = confirmedBookings.Sum(b => b.CommissionAmount);
+        var netHotelEarnings   = confirmedBookings.Sum(b => b.HotelEarnings);
         var totalBookings      = bookings.Count;
         var activeBookings     = bookings.Count(b => b.Status == "Pending" || b.Status == "Confirmed");
         var cancellationCount  = cancelledBookings.Count;
@@ -144,6 +153,9 @@ public class DashboardController : ControllerBase
         return Ok(new DashboardStatsDto
         {
             TotalRevenue            = totalRevenue,
+            TotalCommission         = totalCommission,
+            NetHotelEarnings        = netHotelEarnings,
+            CurrentCommissionRate   = currentCommissionRate,
             TotalBookings           = totalBookings,
             ActiveBookings          = activeBookings,
             CancellationCount       = cancellationCount,
@@ -175,9 +187,17 @@ public class DashboardController : ControllerBase
         var confirmedBookings = allBookings.Where(b => b.Status == "Confirmed" || b.Status == "Completed").ToList();
         var cancelledBookings = allBookings.Where(b => b.Status == "Cancelled").ToList();
 
-        var totalRevenue      = confirmedBookings.Sum(b => b.TotalPrice);
-        var totalBookings     = allBookings.Count;
-        var cancellationCount = cancelledBookings.Count;
+        var totalRevenue             = confirmedBookings.Sum(b => b.TotalPrice);
+        var totalCommissionEarned    = confirmedBookings.Sum(b => b.CommissionAmount);
+        var totalHotelPayouts        = confirmedBookings.Sum(b => b.HotelEarnings);
+        var totalBookings            = allBookings.Count;
+        var cancellationCount        = cancelledBookings.Count;
+
+        var adminCommissionSetting = await _context.CommissionSettings
+            .Where(c => c.IsActive)
+            .OrderByDescending(c => c.Id)
+            .FirstOrDefaultAsync();
+        var currentCommissionRate = adminCommissionSetting?.Rate ?? 10m;
         var cancellationRate  = totalBookings > 0
             ? Math.Round((decimal)cancellationCount / totalBookings * 100, 1) : 0;
         var totalRefunds      = cancelledBookings.Sum(b => b.RefundAmount);
@@ -224,18 +244,21 @@ public class DashboardController : ControllerBase
 
         return Ok(new AdminDashboardStatsDto
         {
-            TotalRevenue         = totalRevenue,
-            TotalBookings        = totalBookings,
-            TotalHotels          = allHotels.Count,
-            TotalUsers           = allUsers.Count,
-            CancellationCount    = cancellationCount,
-            CancellationRate     = cancellationRate,
-            TotalRefundsIssued   = totalRefunds,
-            SelectedYear         = selectedYear,
-            MonthlyRevenue       = monthlyRevenue.ToList(),
-            MonthlyBookingCounts = monthlyBookingCounts.ToList(),
-            TopHotels            = topHotels,
-            UserBreakdown        = userBreakdown
+            TotalRevenue            = totalRevenue,
+            TotalCommissionEarned   = totalCommissionEarned,
+            TotalHotelPayouts       = totalHotelPayouts,
+            CurrentCommissionRate   = currentCommissionRate,
+            TotalBookings           = totalBookings,
+            TotalHotels             = allHotels.Count,
+            TotalUsers              = allUsers.Count,
+            CancellationCount       = cancellationCount,
+            CancellationRate        = cancellationRate,
+            TotalRefundsIssued      = totalRefunds,
+            SelectedYear            = selectedYear,
+            MonthlyRevenue          = monthlyRevenue.ToList(),
+            MonthlyBookingCounts    = monthlyBookingCounts.ToList(),
+            TopHotels               = topHotels,
+            UserBreakdown           = userBreakdown
         });
     }
 }
@@ -244,9 +267,12 @@ public class DashboardController : ControllerBase
 
 public class DashboardStatsDto
 {
-    public decimal TotalRevenue         { get; set; } = 0;
-    public int     TotalBookings        { get; set; } = 0;
-    public int     ActiveBookings       { get; set; } = 0;
+    public decimal TotalRevenue           { get; set; } = 0;
+    public decimal TotalCommission        { get; set; } = 0;
+    public decimal NetHotelEarnings       { get; set; } = 0;
+    public decimal CurrentCommissionRate  { get; set; } = 0;
+    public int     TotalBookings          { get; set; } = 0;
+    public int     ActiveBookings         { get; set; } = 0;
     public int     CancellationCount    { get; set; } = 0;
     public decimal CancellationRate     { get; set; } = 0;
     public decimal TotalRefundsIssued   { get; set; } = 0;
@@ -296,9 +322,12 @@ public class RecentBookingDto
 
 public class AdminDashboardStatsDto
 {
-    public decimal TotalRevenue       { get; set; }
-    public int     TotalBookings      { get; set; }
-    public int     TotalHotels        { get; set; }
+    public decimal TotalRevenue           { get; set; }
+    public decimal TotalCommissionEarned  { get; set; }
+    public decimal TotalHotelPayouts      { get; set; }
+    public decimal CurrentCommissionRate  { get; set; }
+    public int     TotalBookings          { get; set; }
+    public int     TotalHotels            { get; set; }
     public int     TotalUsers         { get; set; }
     public int     CancellationCount  { get; set; }
     public decimal CancellationRate   { get; set; }

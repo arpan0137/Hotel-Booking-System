@@ -51,8 +51,20 @@ namespace HotelBookingAPI.Services
 
             if (booking == null) return null;
 
+            // Apply commission
+            var commissionSetting = await _context.CommissionSettings
+                .Where(c => c.IsActive)
+                .OrderByDescending(c => c.Id)
+                .FirstOrDefaultAsync();
+
+            decimal commissionRate = commissionSetting?.Rate ?? 10m;
+            decimal commissionAmount = Math.Round(booking.TotalPrice * commissionRate / 100, 2);
+
             booking.Status = "Confirmed";
             booking.RazorpayPaymentId = paymentId;
+            booking.CommissionRate = commissionRate;
+            booking.CommissionAmount = commissionAmount;
+            booking.HotelEarnings = booking.TotalPrice - commissionAmount;
             await _context.SaveChangesAsync();
 
             // Send Payment Success Email asynchronously

@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import {
   Hotel, Calendar, LayoutDashboard, LogOut,
   Menu, X, ChevronDown, Shield, Building2, Home,
-  BarChart2, FileText
+  BarChart2, FileText, BadgePercent
 } from 'lucide-react'
 
 function Navbar() {
@@ -99,6 +99,7 @@ function Navbar() {
                 <NavLink to="/" active={isActive('/')} icon={<Home size={14} />}>Home</NavLink>
                 <NavLink to="/admin" active={isActive('/admin')} icon={<Shield size={14} />}>Admin Panel</NavLink>
                 <NavLink to="/admin/analytics" active={isActive('/admin/analytics')} icon={<BarChart2 size={14} />}>Analytics</NavLink>
+                <NavLink to="/admin/commission" active={isActive('/admin/commission')} icon={<BadgePercent size={14} />}>Commission</NavLink>
                 <NavLink to="/reports" active={isActive('/reports')} icon={<FileText size={14} />}>Reports</NavLink>
               </>
             )}
@@ -238,6 +239,7 @@ function Navbar() {
               <>
                 <MobileNavLink to="/admin" active={isActive('/admin')} onClick={() => setMenuOpen(false)}>Admin Panel</MobileNavLink>
                 <MobileNavLink to="/admin/analytics" active={isActive('/admin/analytics')} onClick={() => setMenuOpen(false)}>Analytics</MobileNavLink>
+                <MobileNavLink to="/admin/commission" active={isActive('/admin/commission')} onClick={() => setMenuOpen(false)}>Commission</MobileNavLink>
                 <MobileNavLink to="/reports" active={isActive('/reports')} onClick={() => setMenuOpen(false)}>Reports</MobileNavLink>
               </>
             )}

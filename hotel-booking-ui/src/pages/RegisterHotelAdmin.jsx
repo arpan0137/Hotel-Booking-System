@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
+import { BadgePercent } from 'lucide-react'
 import PasswordInput from '../components/PasswordInput'
 
 function RegisterHotelAdmin() {
@@ -57,9 +58,20 @@ function RegisterHotelAdmin() {
         <h1 className="text-page-title mb-2 font-heading" style={{ color: 'var(--color-text-primary)' }}>
           List Your Property
         </h1>
-        <p className="text-body text-sm mb-8">
+        <p className="text-body text-sm mb-6">
           Register as a hotel admin to showcase and manage your luxury spaces
         </p>
+
+        {/* Commission transparency notice */}
+        <div
+          className="flex items-start gap-3 rounded-xl px-4 py-3 mb-6 text-sm"
+          style={{ background: 'rgba(184,149,42,0.07)', border: '1px solid rgba(184,149,42,0.22)' }}
+        >
+          <BadgePercent size={16} className="shrink-0 mt-0.5" style={{ color: 'var(--color-gold)' }} />
+          <p style={{ color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
+            HotelLux charges a platform commission on each confirmed booking. You will see your gross revenue, commission deducted, and net earnings in your dashboard.
+          </p>
+        </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           <div>

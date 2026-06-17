@@ -23,6 +23,11 @@ public class Booking
 
     public decimal RefundAmount { get; set; } = 0;
 
+    // Commission fields — set when payment is confirmed
+    public decimal CommissionRate { get; set; } = 0;    // % at time of booking
+    public decimal CommissionAmount { get; set; } = 0;  // TotalPrice * CommissionRate / 100
+    public decimal HotelEarnings { get; set; } = 0;     // TotalPrice - CommissionAmount
+
     public string? RazorpayOrderId { get; set; }
     public string? RazorpayPaymentId { get; set; }
     

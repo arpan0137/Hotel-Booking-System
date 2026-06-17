@@ -31,17 +31,19 @@ public class ReportsController : ControllerBase
         var (bookings, hotels, error) = await GetScopedData(startDate, endDate, hotelId);
         if (error != null) return error;
 
+        var role = User.FindFirst(ClaimTypes.Role)?.Value;
         var result = type.ToLower() switch
         {
             "revenue"     => BuildRevenueReport(bookings!, hotels!),
             "booking"     => BuildBookingReport(bookings!, hotels!),
             "occupancy"   => await BuildOccupancyReport(bookings!, hotels!),
             "performance" => await BuildPerformanceReport(bookings!, hotels!),
+            "commission"  => role == "super_admin" ? BuildCommissionReport(bookings!, hotels!) : null,
             _             => null
         };
 
         if (result == null)
-            return BadRequest(new { message = "Invalid report type. Use: revenue, booking, occupancy, performance" });
+            return BadRequest(new { message = "Invalid report type. Use: revenue, booking, occupancy, performance, commission" });
 
         return Ok(result);
     }
@@ -58,12 +60,14 @@ public class ReportsController : ControllerBase
         var (bookings, hotels, error) = await GetScopedData(startDate, endDate, hotelId);
         if (error != null) return error;
 
+        var csvRole = User.FindFirst(ClaimTypes.Role)?.Value;
         string csv = type.ToLower() switch
         {
             "revenue"     => BuildRevenueCsv(bookings!, hotels!),
             "booking"     => BuildBookingCsv(bookings!, hotels!),
             "occupancy"   => await BuildOccupancyCsv(bookings!, hotels!),
             "performance" => await BuildPerformanceCsv(bookings!, hotels!),
+            "commission"  => csvRole == "super_admin" ? BuildCommissionCsv(bookings!, hotels!) : "",
             _             => ""
         };
 
@@ -114,20 +118,23 @@ public class ReportsController : ControllerBase
 
         var rows = rawBookings.Select(b => new BookingReportRow
         {
-            BookingId        = b.Id,
-            HotelName        = b.Hotel?.Name    ?? "",
-            Location         = b.Hotel?.Location ?? "",
-            GuestName        = b.User?.Name      ?? "",
-            GuestEmail       = b.User?.Email     ?? "",
-            RoomCategory     = b.RoomCategory?.Name ?? "N/A",
-            CheckInDate      = b.CheckInDate,
-            CheckOutDate     = b.CheckOutDate,
-            Nights           = Math.Max((b.CheckOutDate - b.CheckInDate).Days, 0),
-            NumberOfRooms    = b.NumberOfRooms,
-            TotalPrice       = b.TotalPrice,
-            RefundAmount     = b.RefundAmount,
-            Status           = b.Status,
-            CreatedAt        = b.CreatedAt,
+            BookingId         = b.Id,
+            HotelName         = b.Hotel?.Name     ?? "",
+            Location          = b.Hotel?.Location ?? "",
+            GuestName         = b.User?.Name       ?? "",
+            GuestEmail        = b.User?.Email      ?? "",
+            RoomCategory      = b.RoomCategory?.Name ?? "N/A",
+            CheckInDate       = b.CheckInDate,
+            CheckOutDate      = b.CheckOutDate,
+            Nights            = Math.Max((b.CheckOutDate - b.CheckInDate).Days, 0),
+            NumberOfRooms     = b.NumberOfRooms,
+            TotalPrice        = b.TotalPrice,
+            CommissionRate    = b.CommissionRate,
+            CommissionAmount  = b.CommissionAmount,
+            HotelEarnings     = b.HotelEarnings,
+            RefundAmount      = b.RefundAmount,
+            Status            = b.Status,
+            CreatedAt         = b.CreatedAt,
             RazorpayPaymentId = b.RazorpayPaymentId ?? ""
         }).ToList();
 
@@ -401,6 +408,59 @@ public class ReportsController : ControllerBase
         return sb.ToString();
     }
 
+    // ── Commission Report (super_admin only) ──────────────────────────────────
+
+    private object BuildCommissionReport(List<BookingReportRow> bookings, List<HotelSummary> hotels)
+    {
+        var confirmed = bookings.Where(b => b.Status == "Confirmed" || b.Status == "Completed").ToList();
+
+        var byHotel = confirmed
+            .GroupBy(b => b.HotelName)
+            .Select(g => new
+            {
+                hotelName        = g.Key,
+                bookings         = g.Count(),
+                grossRevenue     = g.Sum(b => b.TotalPrice),
+                totalCommission  = g.Sum(b => b.CommissionAmount),
+                hotelEarnings    = g.Sum(b => b.HotelEarnings),
+                avgCommissionRate = g.Any() ? Math.Round(g.Average(b => b.CommissionRate), 2) : 0
+            })
+            .OrderByDescending(x => x.totalCommission)
+            .ToList();
+
+        return new
+        {
+            type                  = "commission",
+            totalGrossRevenue     = confirmed.Sum(b => b.TotalPrice),
+            totalCommission       = confirmed.Sum(b => b.CommissionAmount),
+            totalHotelEarnings    = confirmed.Sum(b => b.HotelEarnings),
+            avgCommissionRate     = confirmed.Any() ? Math.Round(confirmed.Average(b => b.CommissionRate), 2) : 0,
+            confirmedBookings     = confirmed.Count,
+            byHotel,
+            rows = confirmed.Select(b => new
+            {
+                b.BookingId, b.HotelName, b.GuestName, b.RoomCategory,
+                checkIn         = b.CheckInDate.ToString("yyyy-MM-dd"),
+                checkOut        = b.CheckOutDate.ToString("yyyy-MM-dd"),
+                b.Nights, b.NumberOfRooms, b.TotalPrice,
+                b.CommissionRate, b.CommissionAmount, b.HotelEarnings,
+                b.Status, created = b.CreatedAt.ToString("yyyy-MM-dd")
+            })
+        };
+    }
+
+    private string BuildCommissionCsv(List<BookingReportRow> bookings, List<HotelSummary> hotels)
+    {
+        var confirmed = bookings.Where(b => b.Status == "Confirmed" || b.Status == "Completed").ToList();
+        var sb = new StringBuilder();
+        sb.AppendLine("Booking ID,Hotel,Guest,Room Category,Check In,Check Out,Nights,Rooms,Gross Revenue,Commission Rate (%),Commission Amount,Hotel Earnings,Status,Created At");
+        foreach (var b in confirmed)
+            sb.AppendLine($"{b.BookingId},{Esc(b.HotelName)},{Esc(b.GuestName)},{Esc(b.RoomCategory)}," +
+                          $"{b.CheckInDate:yyyy-MM-dd},{b.CheckOutDate:yyyy-MM-dd},{b.Nights},{b.NumberOfRooms}," +
+                          $"{b.TotalPrice},{b.CommissionRate},{b.CommissionAmount},{b.HotelEarnings},{b.Status},{b.CreatedAt:yyyy-MM-dd}");
+        return sb.ToString();
+    }
+
     // ── CSV escape helper ─────────────────────────────────────────────────────
     private static string Esc(string s) =>
         s.Contains(',') || s.Contains('"') || s.Contains('\n')
@@ -422,6 +482,9 @@ public class BookingReportRow
     public int      Nights            { get; set; }
     public int      NumberOfRooms     { get; set; }
     public decimal  TotalPrice        { get; set; }
+    public decimal  CommissionRate    { get; set; }
+    public decimal  CommissionAmount  { get; set; }
+    public decimal  HotelEarnings     { get; set; }
     public decimal  RefundAmount      { get; set; }
     public string   Status            { get; set; } = "";
     public DateTime CreatedAt         { get; set; }

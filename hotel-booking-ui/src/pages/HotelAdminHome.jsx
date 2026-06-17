@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   DollarSign, TrendingUp, Activity, Building2,
-  XCircle, RefreshCw, BarChart2, FileText
+  XCircle, RefreshCw, BarChart2, FileText, BadgePercent
 } from 'lucide-react'
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar,
@@ -90,6 +90,30 @@ function HotelAdminHome() {
           </div>
         ))}
       </div>
+
+      {/* Commission Breakdown */}
+      {(stats.totalCommission > 0 || stats.netHotelEarnings > 0) && (
+        <div
+          className="p-5 rounded-2xl border mb-8 flex flex-wrap gap-6 items-center"
+          style={{ background: 'rgba(184,149,42,0.04)', borderColor: 'rgba(184,149,42,0.2)' }}
+        >
+          <BadgePercent size={20} style={{ color: 'var(--color-gold)', shrink: 0 }} />
+          <div className="flex-1 flex flex-wrap gap-6">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wider mb-0.5" style={{ color: 'var(--color-text-muted)' }}>Gross Revenue</p>
+              <p className="text-base font-bold" style={{ color: 'var(--color-text-primary)' }}>₹{(stats.totalRevenue || 0).toLocaleString()}</p>
+            </div>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wider mb-0.5" style={{ color: 'var(--color-text-muted)' }}>Platform Commission ({stats.currentCommissionRate ?? 0}%)</p>
+              <p className="text-base font-bold" style={{ color: '#EF4444' }}>− ₹{(stats.totalCommission || 0).toLocaleString()}</p>
+            </div>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wider mb-0.5" style={{ color: 'var(--color-text-muted)' }}>Your Net Earnings</p>
+              <p className="text-base font-bold" style={{ color: 'var(--color-gold)' }}>₹{(stats.netHotelEarnings || 0).toLocaleString()}</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">

@@ -15,6 +15,7 @@ public class HotelDbContext : DbContext
     public DbSet<RoomCategory> RoomCategories => Set<RoomCategory>();
     public DbSet<RoomImage> RoomImages => Set<RoomImage>();
     public DbSet<DailyRoomInventory> DailyRoomInventories => Set<DailyRoomInventory>();
+    public DbSet<CommissionSetting> CommissionSettings => Set<CommissionSetting>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -53,6 +54,40 @@ public class HotelDbContext : DbContext
         modelBuilder.Entity<Booking>()
             .Property(b => b.TotalPrice)
             .HasColumnType("decimal(18,2)");
+
+        modelBuilder.Entity<Booking>()
+            .Property(b => b.CommissionRate)
+            .HasColumnType("decimal(5,2)");
+
+        modelBuilder.Entity<Booking>()
+            .Property(b => b.CommissionAmount)
+            .HasColumnType("decimal(18,2)");
+
+        modelBuilder.Entity<Booking>()
+            .Property(b => b.HotelEarnings)
+            .HasColumnType("decimal(18,2)");
+
+        modelBuilder.Entity<CommissionSetting>()
+            .Property(c => c.Rate)
+            .HasColumnType("decimal(5,2)");
+
+        modelBuilder.Entity<CommissionSetting>()
+            .HasOne(c => c.UpdatedByUser)
+            .WithMany()
+            .HasForeignKey(c => c.UpdatedByUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // Seed default commission setting (10%)
+        modelBuilder.Entity<CommissionSetting>().HasData(
+            new CommissionSetting
+            {
+                Id = 1,
+                Rate = 10.00m,
+                IsActive = true,
+                UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                UpdatedByUserId = null
+            }
+        );
 
         modelBuilder.Entity<Booking>()
             .HasOne(b => b.Hotel)

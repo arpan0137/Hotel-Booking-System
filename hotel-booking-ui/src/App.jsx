@@ -16,6 +16,7 @@ import AdminAnalytics from './pages/AdminAnalytics'
 import HotelAdminDashboard from './pages/HotelAdminDashboard'
 import ManageRooms from './pages/ManageRooms'
 import Reports from './pages/Reports'
+import CommissionManagement from './pages/CommissionManagement'
 import AboutUs from './pages/AboutUs'
 import CancellationPolicy from './pages/CancellationPolicy'
 import './App.css'
@@ -73,6 +74,13 @@ function App() {
                 <Route path="/reports" element={
                   <ProtectedRoute allowedRoles={['hotel_admin', 'super_admin']}>
                     <Reports />
+                  </ProtectedRoute>
+                } />
+
+                {/* Commission Management — super_admin only */}
+                <Route path="/admin/commission" element={
+                  <ProtectedRoute allowedRoles={['super_admin']}>
+                    <CommissionManagement />
                   </ProtectedRoute>
                 } />
               </Routes>

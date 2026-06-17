@@ -18,6 +18,10 @@ export const queryKeys = {
   reports: {
     preview: (params) => ['reports', 'preview', params],
   },
+  commission: {
+    current: ['commission', 'current'],
+    summary: (year) => ['commission', 'summary', year],
+  },
   admin: {
     pendingRequests: ['admin', 'pendingRequests'],
     allUsers: ['admin', 'allUsers'],
