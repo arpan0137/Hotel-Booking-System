@@ -22,6 +22,12 @@ export const queryKeys = {
     current: ['commission', 'current'],
     summary: (year) => ['commission', 'summary', year],
   },
+  recommendations: {
+    personalized: ['recommendations', 'personalized'],
+    similar: (hotelId) => ['recommendations', 'similar', hotelId],
+    trending: ['recommendations', 'trending'],
+    featured: ['recommendations', 'featured'],
+  },
   admin: {
     pendingRequests: ['admin', 'pendingRequests'],
     allUsers: ['admin', 'allUsers'],

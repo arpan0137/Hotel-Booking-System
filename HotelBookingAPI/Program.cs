@@ -20,6 +20,7 @@ builder.Services.AddHttpClient<HotelBookingAPI.Email.Services.IEmailService, Hot
 builder.Services.AddScoped<HotelBookingAPI.Services.IAuthService, HotelBookingAPI.Services.AuthService>();
 builder.Services.AddScoped<HotelBookingAPI.Services.IBookingService, HotelBookingAPI.Services.BookingService>();
 builder.Services.AddScoped<HotelBookingAPI.Services.IPaymentService, HotelBookingAPI.Services.PaymentService>();
+builder.Services.AddScoped<HotelBookingAPI.Services.IRecommendationService, HotelBookingAPI.Services.RecommendationService>();
 
 // JWT Authentication
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

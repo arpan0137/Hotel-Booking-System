@@ -1,16 +1,18 @@
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { useParams, useNavigate } from 'react-router-dom'
-import { Shield, ChevronLeft, ChevronRight, CheckCircle2, Users, Bed, Star, MapPin, CalendarDays, ArrowLeft } from 'lucide-react'
+import { Shield, ChevronLeft, ChevronRight, CheckCircle2, Users, Bed, Star, MapPin, CalendarDays, ArrowLeft, Building2 } from 'lucide-react'
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import FormSelect from '../components/FormSelect'
 import RoomCategoryDetailsModal from '../components/RoomCategoryDetailsModal'
+import RecommendationSection from '../components/RecommendationSection'
 import { useHotelDetails } from '../hooks/queries/useHotelDetails';
 import { useReviews } from '../hooks/queries/useReviews';
 import { useRoomCategories } from '../hooks/queries/useRoomCategories';
 import { useReviewMutation } from '../hooks/mutations/useReviewMutation';
 import { useCreateBookingMutation, useCreatePaymentOrderMutation, useVerifyPaymentMutation } from '../hooks/mutations/useBookingMutations';
+import { useSimilarHotels } from '../hooks/queries/useRecommendations';
 
 function formatLocalDate(date) {
   const year = date.getFullYear();
@@ -39,6 +41,8 @@ function HotelDetails() {
   const { mutateAsync: createBooking } = useCreateBookingMutation()
   const { mutateAsync: createPaymentOrder } = useCreatePaymentOrderMutation()
   const { mutateAsync: verifyPayment } = useVerifyPaymentMutation()
+
+  const { data: similarHotels = [], isLoading: similarLoading } = useSimilarHotels(id)
 
   // Sort room categories by price ascending (lowest price first)
   const sortedRoomCategories = [...roomCategories].sort((a, b) => a.pricePerNight - b.pricePerNight);
@@ -709,6 +713,18 @@ function HotelDetails() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* ── Similar Hotels ───────────────────────────────────── */}
+      <div style={{ paddingBottom: '4rem' }}>
+        <RecommendationSection
+          title="Similar Hotels"
+          subtitle={`More properties you might like in ${hotel?.location ?? 'this area'}`}
+          icon={<Building2 size={18} style={{ color: 'var(--color-primary)' }} />}
+          hotels={similarHotels}
+          isLoading={similarLoading}
+          skeletonCount={4}
+        />
       </div>
 
       <RoomCategoryDetailsModal

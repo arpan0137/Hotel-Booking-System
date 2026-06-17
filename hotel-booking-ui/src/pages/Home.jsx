@@ -1,13 +1,19 @@
 import { useState, useMemo, useEffect } from 'react'
-import { MapPin, CalendarDays, Bed, Search, X, ChevronLeft, ChevronRight, SlidersHorizontal, Shield, Award, Clock } from 'lucide-react'
+import { MapPin, CalendarDays, Bed, Search, X, ChevronLeft, ChevronRight, SlidersHorizontal, Shield, Award, Clock, TrendingUp, Sparkles, Heart } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '../context/AuthContext'
 import HotelAdminHome from './HotelAdminHome'
 import HotelCard, { HotelCardSkeleton } from '../components/HotelCard'
+import RecommendationSection from '../components/RecommendationSection'
 import CustomSelect from '../components/CustomSelect'
 import DatePicker from 'react-datepicker'
 import 'react-datepicker/dist/react-datepicker.css'
 import { useHotelsSearch } from '../hooks/queries/useHotels'
+import {
+  useTrendingHotels,
+  useFeaturedHotels,
+  usePersonalizedHotels,
+} from '../hooks/queries/useRecommendations'
 
 const POPULAR_CITIES = ['Surat', 'Mumbai', 'Delhi', 'Bangalore', 'Goa', 'Jaipur', 'Ahmedabad']
 const AMENITIES_LIST = ['Wifi', 'Pool', 'Parking', 'Gym', 'Breakfast', 'Spa', 'AC']
@@ -66,6 +72,12 @@ function Home() {
       document.getElementById('results')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
   }, [searched, loading])
+
+  // Recommendation hooks — always called at top level, enabled conditionally
+  const isRegularUser = user?.role === 'user'
+  const { data: trendingHotels = [],     isLoading: trendingLoading    } = useTrendingHotels()
+  const { data: featuredHotels = [],     isLoading: featuredLoading    } = useFeaturedHotels()
+  const { data: personalizedHotels = [], isLoading: personalizedLoading } = usePersonalizedHotels(isRegularUser)
 
   if (user?.role === 'hotel_admin') return <HotelAdminHome />
 
@@ -396,6 +408,47 @@ function Home() {
             </div>
           </div>
         </section>
+      )}
+
+      {/* ── Recommendations (pre-search only) ───────────────── */}
+      {!searched && (
+        <div style={{ paddingBottom: '5rem' }}>
+
+          {/* Personalized — only for logged-in users with booking history */}
+          {isRegularUser && (
+            <RecommendationSection
+              title="Picked for You"
+              subtitle="Based on your booking history and preferences"
+              icon={<Heart size={18} style={{ color: 'var(--color-primary)' }} />}
+              badge="Personal"
+              badgeColor="var(--color-primary)"
+              hotels={personalizedHotels}
+              isLoading={personalizedLoading}
+            />
+          )}
+
+          {/* Trending */}
+          <RecommendationSection
+            title="Trending Now"
+            subtitle="Most booked and highest rated hotels this month"
+            icon={<TrendingUp size={18} style={{ color: 'var(--color-primary)' }} />}
+            badge="Hot"
+            badgeColor="#EF4444"
+            hotels={trendingHotels}
+            isLoading={trendingLoading}
+          />
+
+          {/* Featured / Popular */}
+          <RecommendationSection
+            title="Featured Hotels"
+            subtitle="Top-rated properties hand-picked across India"
+            icon={<Sparkles size={18} style={{ color: 'var(--color-gold)' }} />}
+            badge="Editor's Pick"
+            badgeColor="var(--color-gold)"
+            hotels={featuredHotels}
+            isLoading={featuredLoading}
+          />
+        </div>
       )}
 
       {/* ── Filters (when searched) ───────────────────────── */}
