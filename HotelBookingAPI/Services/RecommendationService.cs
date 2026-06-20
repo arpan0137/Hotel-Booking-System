@@ -158,7 +158,7 @@ public class RecommendationService : IRecommendationService
 
         var candidates = await _context.Hotels
             .Include(h => h.Images)
-            .Where(h => h.Id != hotelId)
+            .Where(h => h.Id != hotelId && h.Location.ToLower() == pivot.Location.ToLower())
             .ToListAsync();
 
         var scored = candidates.Select(h =>

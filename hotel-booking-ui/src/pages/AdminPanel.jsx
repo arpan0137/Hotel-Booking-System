@@ -1,26 +1,31 @@
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { Navigate } from 'react-router-dom'
-import { useAdminPendingRequests, useAdminAllUsers } from '../hooks/queries/useAdminQueries'
+import { useAdminPendingRequests, useAdminAllUsers, useHotelOwnership } from '../hooks/queries/useAdminQueries'
 import { useAdminActionMutation } from '../hooks/mutations/useAdminMutations'
-import { Shield, Users, CheckCircle2, XCircle, Clock, User, Mail, Building2, AlertCircle } from 'lucide-react'
+import { Shield, Users, CheckCircle2, XCircle, Clock, Mail, Building2, AlertCircle, ChevronDown, ChevronRight, Star, MapPin, IndianRupee } from 'lucide-react'
 
 function AdminPanel() {
   const { user } = useAuth()
   const [activeTab, setActiveTab] = useState('pending')
   const [roleFilter, setRoleFilter] = useState('all')
+  const [expandedAdmin, setExpandedAdmin] = useState(null)
 
   if (!user || user.role !== 'super_admin') return <Navigate to="/" replace />
 
   const { data: pendingUsers = [], isLoading: loadingPending } = useAdminPendingRequests(activeTab === 'pending')
   const { data: allUsers = [], isLoading: loadingAll } = useAdminAllUsers(activeTab === 'all')
+  const { data: ownership = [], isLoading: loadingOwnership } = useHotelOwnership(activeTab === 'ownership')
   const { mutateAsync: handleAdminAction } = useAdminActionMutation()
 
   const handleAction = async (id, action) => {
     try { await handleAdminAction({ id, action }) } catch {}
   }
 
-  const loading = (activeTab === 'pending' && loadingPending) || (activeTab === 'all' && loadingAll)
+  const loading = 
+    (activeTab === 'pending' && loadingPending) || 
+    (activeTab === 'all' && loadingAll) ||
+    (activeTab === 'ownership' && loadingOwnership)
 
   const filteredUsers = allUsers.filter(u => {
     if (roleFilter === 'all') return true
@@ -47,7 +52,7 @@ function AdminPanel() {
   }
 
   return (
-    <div className="container-lg pt-24 pb-16 page-enter">
+    <div className="container-lg pt-6 pb-16 page-enter">
 
       {/* Page Header */}
       <div className="flex items-start justify-between mb-10 gap-4 flex-wrap">
@@ -104,8 +109,9 @@ function AdminPanel() {
         role="tablist"
       >
         {[
-          { id: 'pending', label: 'Pending Requests', count: pendingUsers.length },
-          { id: 'all',     label: 'All Users',         count: allUsers.length }
+          { id: 'pending',   label: 'Pending Requests', count: pendingUsers.length },
+          { id: 'all',       label: 'All Users',         count: allUsers.length },
+          { id: 'ownership', label: 'Hotel Ownership',   count: ownership.length },
         ].map(tab => (
           <button
             key={tab.id}
@@ -300,6 +306,133 @@ function AdminPanel() {
                       <td>{statusBadge(u.status)}</td>
                     </tr>
                   ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Hotel Ownership Tab */}
+      {!loading && activeTab === 'ownership' && (
+        <div className="space-y-4">
+          <div
+            className="rounded-xl overflow-hidden"
+            style={{ border: '1px solid var(--color-border)', background: 'var(--color-surface)' }}
+          >
+            <table className="data-table" role="grid">
+              <thead>
+                <tr>
+                  <th style={{ width: '45px' }}></th>
+                  <th>Hotel Admin</th>
+                  <th>Email</th>
+                  <th>Registered Hotels</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ownership.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="text-center py-10" style={{ color: 'var(--color-text-muted)' }}>
+                      No hotel administrators found.
+                    </td>
+                  </tr>
+                ) : (
+                  ownership.map(admin => {
+                    const isExpanded = expandedAdmin === admin.adminId
+                    return (
+                      <React.Fragment key={admin.adminId}>
+                        <tr 
+                          onClick={() => setExpandedAdmin(isExpanded ? null : admin.adminId)}
+                          className="cursor-pointer hover:bg-neutral-50/50 transition-colors"
+                        >
+                          <td className="text-center" style={{ verticalAlign: 'middle' }}>
+                            {isExpanded ? (
+                              <ChevronDown size={14} style={{ color: 'var(--color-text-muted)' }} />
+                            ) : (
+                              <ChevronRight size={14} style={{ color: 'var(--color-text-muted)' }} />
+                            )}
+                          </td>
+                          <td style={{ verticalAlign: 'middle' }}>
+                            <div className="flex items-center gap-3">
+                              <div
+                                className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
+                                style={{ background: 'var(--color-primary)' }}
+                              >
+                                {admin.adminName.charAt(0).toUpperCase()}
+                              </div>
+                              <span className="font-semibold text-sm" style={{ color: 'var(--color-text-primary)' }}>
+                                {admin.adminName}
+                              </span>
+                            </div>
+                          </td>
+                          <td style={{ verticalAlign: 'middle' }}>
+                            <span className="flex items-center gap-1.5 text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+                              <Mail size={12} style={{ color: 'var(--color-text-muted)' }} />
+                              {admin.adminEmail}
+                            </span>
+                          </td>
+                          <td style={{ verticalAlign: 'middle' }}>
+                            <span className="badge badge-primary text-xs" style={{ minWidth: '80px', textAlign: 'center' }}>
+                              {admin.hotelCount} {admin.hotelCount === 1 ? 'Hotel' : 'Hotels'}
+                            </span>
+                          </td>
+                        </tr>
+                        {isExpanded && (
+                          <tr>
+                            <td colSpan={4} className="p-0 border-t-0">
+                              <div className="px-8 py-6" style={{ background: '#FAF9F6' }}>
+                                <h4 className="font-bold text-xs uppercase tracking-wider mb-4" style={{ color: 'var(--color-text-muted)' }}>
+                                  Managed Properties ({admin.hotelCount})
+                                </h4>
+                                {admin.hotels.length === 0 ? (
+                                  <div className="flex items-center gap-2 p-4 rounded-xl border bg-white" style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-muted)' }}>
+                                    <AlertCircle size={15} />
+                                    <span className="text-xs">This administrator has not registered any hotels yet.</span>
+                                  </div>
+                                ) : (
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {admin.hotels.map(hotel => (
+                                      <div 
+                                        key={hotel.id}
+                                        className="p-5 rounded-2xl border flex flex-col justify-between gap-3 bg-white"
+                                        style={{ borderColor: 'var(--color-border)', boxShadow: 'var(--shadow-sm)' }}
+                                      >
+                                        <div>
+                                          <div className="flex items-start justify-between gap-2">
+                                            <h5 className="font-bold text-sm" style={{ color: 'var(--color-text-primary)' }}>
+                                              {hotel.name}
+                                            </h5>
+                                            <div className="flex items-center gap-1 text-xs shrink-0" style={{ color: 'var(--color-gold)' }}>
+                                              <Star size={12} fill="var(--color-gold)" stroke="var(--color-gold)" />
+                                              <span className="font-semibold text-neutral-800">{hotel.rating.toFixed(1)}</span>
+                                            </div>
+                                          </div>
+                                          <p className="text-xs mt-1 flex items-center gap-1" style={{ color: 'var(--color-text-secondary)' }}>
+                                            <MapPin size={11} style={{ color: 'var(--color-text-muted)' }} /> {hotel.location}
+                                          </p>
+                                        </div>
+                                        
+                                        <div className="flex items-center justify-between border-t pt-3 mt-1" style={{ borderColor: 'var(--color-border-subtle)' }}>
+                                          <div className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                                            Rooms: <span className="font-semibold text-neutral-800">{hotel.availableRooms}</span>
+                                          </div>
+                                          <div className="text-xs font-semibold flex items-center" style={{ color: 'var(--color-primary)' }}>
+                                            <IndianRupee size={11} />
+                                            <span className="ml-0.5">{hotel.pricePerNight.toLocaleString()}</span>
+                                            <span className="text-[10px] text-neutral-400 font-normal ml-0.5">/ night</span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    )
+                  })
                 )}
               </tbody>
             </table>

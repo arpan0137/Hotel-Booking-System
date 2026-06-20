@@ -58,7 +58,7 @@ export default function CommissionManagement() {
   const years = Array.from({ length: 3 }, (_, i) => currentYear - i)
 
   return (
-    <div className="container-xl page-enter" style={{ paddingTop: '6rem', paddingBottom: '4rem' }}>
+    <div className="container-xl page-enter" style={{ paddingTop: '1.5rem', paddingBottom: '4rem' }}>
 
       {/* Header */}
       <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
@@ -75,8 +75,8 @@ export default function CommissionManagement() {
         <select
           value={year}
           onChange={e => setYear(Number(e.target.value))}
-          className="px-3 py-2 rounded-lg border text-sm font-medium"
-          style={{ background: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text-primary)' }}
+          className="form-select"
+          style={{ width: 'auto' }}
         >
           {years.map(y => <option key={y} value={y}>{y}</option>)}
         </select>
@@ -164,15 +164,33 @@ export default function CommissionManagement() {
                 Monthly Revenue vs Commission — {year}
               </h3>
             </div>
-            <ResponsiveContainer width="100%" height={260}>
+            <ResponsiveContainer key={`comm-${year}`} width="100%" height={260}>
               <BarChart data={chartData} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                 <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} tickFormatter={v => `₹${(v/1000).toFixed(0)}k`} />
                 <Tooltip formatter={(v) => fmt(v)} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="revenue"    name="Gross Revenue"   fill="var(--color-primary)" radius={[4,4,0,0]} />
-                <Bar dataKey="commission" name="Commission"       fill="var(--color-gold)"    radius={[4,4,0,0]} />
+                <Bar
+                  dataKey="revenue"
+                  name="Gross Revenue"
+                  fill="var(--color-primary)"
+                  radius={[4,4,0,0]}
+                  isAnimationActive
+                  animationBegin={0}
+                  animationDuration={1200}
+                  animationEasing="ease-out"
+                />
+                <Bar
+                  dataKey="commission"
+                  name="Commission"
+                  fill="var(--color-gold)"
+                  radius={[4,4,0,0]}
+                  isAnimationActive
+                  animationBegin={200}
+                  animationDuration={1200}
+                  animationEasing="ease-out"
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>

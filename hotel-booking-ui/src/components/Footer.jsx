@@ -172,6 +172,17 @@ function Footer() {
                   Cancellation Policy
                 </Link>
               </li>
+              <li>
+                <Link
+                  to="/commission-policy"
+                  className="text-sm no-underline transition-colors duration-150"
+                  style={{ color: '#9C9590' }}
+                  onMouseEnter={e => e.currentTarget.style.color = '#F0C96A'}
+                  onMouseLeave={e => e.currentTarget.style.color = '#9C9590'}
+                >
+                  Commission Policy
+                </Link>
+              </li>
             </ul>
             {/* Contact */}
             <div className="flex flex-col gap-2">

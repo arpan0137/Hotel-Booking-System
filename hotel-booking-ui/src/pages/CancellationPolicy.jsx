@@ -2,7 +2,7 @@ import { ShieldCheck, Clock, RefreshCw, HelpCircle } from 'lucide-react'
 
 function CancellationPolicy() {
   return (
-    <div className="container-xl pt-24 pb-16 page-enter">
+    <div className="container-xl pt-6 pb-16 page-enter">
       {/* Hero Header */}
       <div className="text-center max-w-2xl mx-auto mb-16">
         <span className="section-label">Policies & Guidelines</span>

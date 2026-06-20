@@ -31,6 +31,7 @@ export const queryKeys = {
   admin: {
     pendingRequests: ['admin', 'pendingRequests'],
     allUsers: ['admin', 'allUsers'],
+    hotelOwnership: ['admin', 'hotelOwnership'],
   },
   reviews: {
     hotel: (hotelId) => ['reviews', 'hotel', hotelId],

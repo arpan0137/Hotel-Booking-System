@@ -46,7 +46,7 @@ function RegisterHotelAdmin() {
   }
 
   return (
-    <div className="flex items-center justify-center px-4 pt-24 pb-16 page-enter" style={{ background: 'linear-gradient(160deg, #F8F7F4 0%, #EEF2FF 40%, #F8F7F4 100%)', minHeight: 'calc(100vh - 72px)' }}>
+    <div className="flex items-center justify-center px-4 pt-6 pb-16 page-enter" style={{ background: 'linear-gradient(160deg, #F8F7F4 0%, #EEF2FF 40%, #F8F7F4 100%)', minHeight: 'calc(100vh - 72px)' }}>
       <div 
         className="rounded-[2rem] p-10 w-full max-w-md"
         style={{
@@ -69,7 +69,10 @@ function RegisterHotelAdmin() {
         >
           <BadgePercent size={16} className="shrink-0 mt-0.5" style={{ color: 'var(--color-gold)' }} />
           <p style={{ color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
-            HotelLux charges a platform commission on each confirmed booking. You will see your gross revenue, commission deducted, and net earnings in your dashboard.
+            HotelLux charges a platform commission on each confirmed booking. You will see your gross revenue, commission deducted, and net earnings in your dashboard.{' '}
+            <Link to="/commission-policy" style={{ color: 'var(--color-gold)', fontWeight: '600' }} className="hover:underline">
+              Learn about our commission policy →
+            </Link>
           </p>
         </div>
 

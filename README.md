@@ -15,6 +15,9 @@ A full-stack hotel booking and management platform built with **ASP.NET Core 8 W
 - TanStack Query v5 (server state)
 - React Router DOM v7
 - Tailwind CSS v4, Radix UI, Lucide-React, Sonner
+- Recharts — analytics charts
+- jsPDF + jspdf-autotable — PDF export
+- react-datepicker — date range filters
 
 **External Services**
 - Cloudinary — image upload & optimization
@@ -57,9 +60,35 @@ Four cancellation policy types per hotel:
 ### Email Notifications (via Resend)
 Automated emails for: registration, booking confirmation, payment success, booking cancellation, refund processed, new booking alert to hotel owner, hotel admin approval request.
 
-### Dashboards
-- **Hotel Admin**: booking analytics, revenue, occupancy
-- **Super Admin**: user management, pending admin approvals
+### Dashboards & Analytics
+- **Hotel Admin**: booking analytics, revenue, occupancy, monthly earnings bar/line charts with animated draw-in effect
+- **Super Admin**: user management, pending admin approvals, platform-wide analytics (revenue, bookings, hotel stats), commission tracking
+- Charts use animated entrance effects (SVG stroke-dashoffset draw) on load and year filter changes
+
+### Commission System
+- Platform-wide configurable commission rate (super admin controlled)
+- Commission Report: gross revenue vs hotel earnings breakdown by hotel
+- **Commission Policy page** (`/commission-policy`): full public-facing page detailing revenue models, payout cycles, and FAQs
+- Commission transparency notice shown during hotel admin registration
+
+### Hotel Ownership Tracking (Super Admin)
+- New **Ownership tab** in the Super Admin panel listing every approved hotel admin alongside their registered properties
+- Expandable detail cards showing room count, star rating, nightly price, and location per hotel
+- Backed by `GET /api/admin/hotel-ownership` endpoint
+
+### Reports
+- Filter by date range, report type, and hotel (admin-scoped)
+- Report types: Revenue, Booking, Occupancy, Performance, Commission (super admin only)
+- Preview table rendered in-page before export
+- Export as **CSV** (server-generated) or **PDF** (client-side via jsPDF)
+- PDF export encodes all currency and rating symbols to ASCII-safe equivalents (`₹` → `Rs.`, `★★★★` → `4 Stars`) to prevent font rendering issues in standard PDF viewers
+
+### UX & Navigation
+- `ScrollToTop` component automatically resets scroll position on route changes
+- Horizontal scroll sections (e.g. Similar Hotels, Trending) show **smart scroll buttons**: disabled with `cursor: not-allowed` and reduced opacity when no further content can be scrolled in that direction; determined dynamically via `ResizeObserver` + scroll event tracking
+- Chart areas display `cursor: pointer` on hover for interactive feel
+- Report type selector cards show `cursor: pointer` on hover
+- Global focus-outline suppression on Recharts components to eliminate click artifacts
 
 ---
 
@@ -70,7 +99,7 @@ Hotel Booking System/
 ├── HotelBookingAPI/              # ASP.NET Core backend
 │   ├── Controllers/              # Auth, Hotels, Bookings, Payments, Rooms, Reviews, Admin, Dashboard
 │   ├── Models/                   # Entity classes + DTOs
-│   ├── Services/                 # Business logic (Auth, Booking, Payment)
+│   ├── Services/                 # Business logic (Auth, Booking, Payment, Recommendation)
 │   ├── Email/
 │   │   ├── Services/             # ResendEmailService
 │   │   ├── Configuration/        # ResendSettings
@@ -80,10 +109,15 @@ Hotel Booking System/
 │   └── Program.cs
 ├── hotel-booking-ui/             # React frontend
 │   └── src/
-│       ├── pages/                # Home, HotelDetails, Bookings, Login, Register, Dashboards…
-│       ├── components/           # Shared UI components
+│       ├── pages/                # Home, HotelDetails, Bookings, Login, Register,
+│       │                         # AdminPanel, AdminAnalytics, HotelAdminDashboard,
+│       │                         # HotelAdminHome, Reports, CommissionManagement,
+│       │                         # CommissionPolicy, RegisterHotelAdmin…
+│       ├── components/           # HotelCard, RecommendationSection, ConfirmationDialog,
+│       │                         # RoomCategoryDetailsModal, PasswordInput…
 │       ├── context/AuthContext.jsx
-│       ├── hooks/queries/        # TanStack Query hooks
+│       ├── hooks/queries/        # TanStack Query hooks (useAdminQueries, useReports,
+│       │                         # useDashboard, useRecommendations…)
 │       ├── api/client.js         # Axios instance with JWT interceptor
 │       └── providers/QueryProvider.jsx
 ├── emails/                       # React Email template source (TSX → HTML)
@@ -205,6 +239,8 @@ The compiled HTML templates are already included in `HotelBookingAPI/Email/Templ
 | PUT | `/api/hotels/{id}` | hotel_admin | Update hotel |
 | DELETE | `/api/hotels/{id}` | hotel_admin | Delete hotel |
 | POST | `/api/hotels/upload-image` | hotel_admin | Upload image to Cloudinary |
+| GET | `/api/recommendations/trending` | — | Trending hotels |
+| GET | `/api/recommendations/similar/{id}` | — | Similar hotels for a given property |
 | POST | `/api/bookings` | Any | Create booking |
 | GET | `/api/bookings/my-bookings` | Any | Get own bookings |
 | PATCH | `/api/bookings/{id}/cancel` | Any | Cancel booking |
@@ -223,4 +259,33 @@ The compiled HTML templates are already included in `HotelBookingAPI/Email/Templ
 | GET | `/api/admin/users` | super_admin | All users |
 | PUT | `/api/admin/approve/{id}` | super_admin | Approve hotel admin |
 | PUT | `/api/admin/reject/{id}` | super_admin | Reject hotel admin |
+| GET | `/api/admin/hotel-ownership` | super_admin | Map of admins → registered hotels |
 | GET | `/api/dashboard` | hotel_admin, super_admin | Analytics data |
+| GET | `/api/reports/preview` | hotel_admin, super_admin | Report preview data |
+| GET | `/api/reports/csv` | hotel_admin, super_admin | Download report as CSV |
+| GET | `/api/commission` | super_admin | Commission rate & earnings breakdown |
+| PUT | `/api/commission/rate` | super_admin | Update platform commission rate |
+
+
+A full-stack hotel booking and management platform built with **ASP.NET Core 8 Web API** and **React 19**.
+
+## Tech Stack
+
+**Backend**
+- ASP.NET Core 8.0 Web API (C#)
+- Entity Framework Core 8 with SQL Server (LocalDB)
+- JWT Bearer authentication (BCrypt password hashing)
+- Swagger / Swashbuckle for API docs
+
+**Frontend**
+- React 19 + Vite
+- TanStack Query v5 (server state)
+- React Router DOM v7
+- Tailwind CSS v4, Radix UI, Lucide-React, Sonner
+
+**External Services**
+- Cloudinary — image upload & optimization
+- Razorpay — payment gateway (INR)
+- Resend — transactional email delivery
+
+

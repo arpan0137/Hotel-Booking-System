@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext'
 import QueryProvider from './providers/QueryProvider'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
+import ScrollToTop from './components/ScrollToTop'
 import ProtectedRoute from './components/ProtectedRoute'
 import Home from './pages/Home'
 import Login from './pages/Login'
@@ -19,12 +20,14 @@ import Reports from './pages/Reports'
 import CommissionManagement from './pages/CommissionManagement'
 import AboutUs from './pages/AboutUs'
 import CancellationPolicy from './pages/CancellationPolicy'
+import CommissionPolicy from './pages/CommissionPolicy'
 import './App.css'
 
 function App() {
   return (
     <QueryProvider>
       <BrowserRouter>
+        <ScrollToTop />
         <AuthProvider>
           <div className="app-wrapper">
             <Navbar />
@@ -38,6 +41,7 @@ function App() {
                 <Route path="/hotels/:id" element={<HotelDetails />} />
                 <Route path="/about" element={<AboutUs />} />
                 <Route path="/cancellation-policy" element={<CancellationPolicy />} />
+                <Route path="/commission-policy" element={<CommissionPolicy />} />
 
                 {/* Customer Only */}
                 <Route path="/bookings" element={

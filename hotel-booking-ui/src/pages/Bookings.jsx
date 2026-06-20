@@ -76,7 +76,7 @@ function Bookings() {
 
   if (loading) {
     return (
-      <div className="container-md pt-24 pb-16 page-enter">
+      <div className="container-md pt-6 pb-16 page-enter">
         <div className="mb-10">
           <div className="skeleton h-8 w-48 rounded mb-2" />
           <div className="skeleton h-4 w-32 rounded" />
@@ -90,7 +90,7 @@ function Bookings() {
 
   if (isError) {
     return (
-      <div className="container-md pt-24 pb-16 text-center page-enter">
+      <div className="container-md pt-6 pb-16 text-center page-enter">
         <div
           className="w-14 h-14 rounded-2xl mx-auto mb-4 flex items-center justify-center"
           style={{ background: '#FEF2F2' }}
@@ -105,7 +105,7 @@ function Bookings() {
   }
 
   return (
-    <div className="container-md pt-24 pb-16 page-enter">
+    <div className="container-md pt-6 pb-16 page-enter">
 
       {/* Page Header */}
       <div className="mb-10">

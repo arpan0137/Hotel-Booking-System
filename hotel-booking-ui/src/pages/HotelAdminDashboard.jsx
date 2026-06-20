@@ -102,7 +102,7 @@ function HotelAdminDashboard() {
   }
 
   return (
-    <div className="container-xl pt-24 pb-16 page-enter">
+    <div className="container-xl pt-6 pb-16 page-enter">
 
       {/* Header */}
       <div className="flex items-start justify-between mb-10 gap-4 flex-wrap">

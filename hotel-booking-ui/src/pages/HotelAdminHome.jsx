@@ -23,7 +23,7 @@ function HotelAdminHome() {
 
   if (loadingStats || loadingHotels) {
     return (
-      <div className="container-xl" style={{ paddingTop: '6rem', paddingBottom: '4rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+      <div className="container-xl" style={{ paddingTop: '1.5rem', paddingBottom: '4rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
         <div className="inline-block w-12 h-12 border-4 border-slate-200 border-t-amber-600 rounded-full animate-spin mb-4" />
         <p className="text-sm">Loading business dashboard...</p>
       </div>
@@ -50,7 +50,7 @@ function HotelAdminHome() {
   ]
 
   return (
-    <div className="container-xl page-enter" style={{ paddingTop: '6rem', paddingBottom: '4rem' }}>
+    <div className="container-xl page-enter" style={{ paddingTop: '1.5rem', paddingBottom: '4rem' }}>
 
       {/* Header */}
       <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
@@ -64,8 +64,8 @@ function HotelAdminHome() {
           <select
             value={year}
             onChange={e => setYear(Number(e.target.value))}
-            className="px-3 py-2 rounded-lg border text-sm font-medium"
-            style={{ background: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text-primary)' }}
+            className="form-select"
+            style={{ width: 'auto' }}
           >
             {YEAR_OPTIONS.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
@@ -123,18 +123,28 @@ function HotelAdminHome() {
           <h3 className="text-base font-bold mb-4 font-heading" style={{ color: 'var(--color-text-primary)' }}>
             Monthly Revenue — {year}
           </h3>
-          <ResponsiveContainer width="100%" height={220}>
-            <LineChart data={monthlyChartData} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-              <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} />
-              <YAxis tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} tickFormatter={v => v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`} width={52} />
-              <Tooltip
-                formatter={v => [`₹${v.toLocaleString()}`, 'Revenue']}
-                contentStyle={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8, fontSize: 12 }}
-              />
-              <Line type="monotone" dataKey="Revenue" stroke="var(--color-gold)" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
-            </LineChart>
-          </ResponsiveContainer>
+          <div key={`rev-${year}`} className="chart-draw">
+            <ResponsiveContainer width="100%" height={220}>
+              <LineChart data={monthlyChartData} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+                <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} />
+                <YAxis tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} tickFormatter={v => v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`} width={52} />
+                <Tooltip
+                  formatter={v => [`₹${v.toLocaleString()}`, 'Revenue']}
+                  contentStyle={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8, fontSize: 12 }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="Revenue"
+                  stroke="var(--color-gold)"
+                  strokeWidth={2.5}
+                  dot={{ r: 3 }}
+                  activeDot={{ r: 5 }}
+                  isAnimationActive={false}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
         </div>
 
         {/* Booking Trends */}
@@ -142,13 +152,21 @@ function HotelAdminHome() {
           <h3 className="text-base font-bold mb-4 font-heading" style={{ color: 'var(--color-text-primary)' }}>
             Monthly Bookings — {year}
           </h3>
-          <ResponsiveContainer width="100%" height={220}>
+          <ResponsiveContainer key={`bk-${year}`} width="100%" height={220}>
             <BarChart data={monthlyChartData} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
               <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} />
               <YAxis tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} allowDecimals={false} width={36} />
               <Tooltip contentStyle={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8, fontSize: 12 }} />
-              <Bar dataKey="Bookings" fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
+              <Bar
+                dataKey="Bookings"
+                fill="var(--color-primary)"
+                radius={[4, 4, 0, 0]}
+                isAnimationActive
+                animationBegin={150}
+                animationDuration={1200}
+                animationEasing="ease-out"
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>

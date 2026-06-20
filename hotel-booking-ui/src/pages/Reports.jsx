@@ -80,11 +80,23 @@ function Reports() {
       doc.text(`Period: ${range}`, 14, 34)
       doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 39)
 
+      const makePdfSafe = (val) => {
+        if (val === null || val === undefined) return ''
+        const str = String(val)
+        let safeStr = str.replaceAll('₹', 'Rs. ')
+        if (safeStr.includes('★')) {
+          const starCount = (safeStr.match(/★/g) || []).length
+          safeStr = `${starCount} Star${starCount !== 1 ? 's' : ''}`
+        }
+        return safeStr
+      }
+
       let y = 48
 
       // Summary cards
       const summaryItems = getSummaryItems(preview, reportType)
       if (summaryItems.length) {
+        const safeSummaryItems = summaryItems.map(([label, value]) => [label, makePdfSafe(value)])
         doc.setFontSize(11)
         doc.setTextColor(30, 58, 138)
         doc.text('Summary', 14, y)
@@ -92,7 +104,7 @@ function Reports() {
         autoTable(doc, {
           startY: y,
           head: [['Metric', 'Value']],
-          body: summaryItems,
+          body: safeSummaryItems,
           theme: 'striped',
           headStyles: { fillColor: [30, 58, 138], fontSize: 9 },
           bodyStyles: { fontSize: 9 },
@@ -104,6 +116,7 @@ function Reports() {
       // Main table
       const { head, body } = getTableData(preview, reportType)
       if (body.length) {
+        const safeBody = body.map(row => row.map(cell => makePdfSafe(cell)))
         doc.setFontSize(11)
         doc.setTextColor(30, 58, 138)
         doc.text('Details', 14, y)
@@ -111,7 +124,7 @@ function Reports() {
         autoTable(doc, {
           startY: y,
           head: [head],
-          body,
+          body: safeBody,
           theme: 'grid',
           headStyles: { fillColor: [30, 58, 138], fontSize: 8 },
           bodyStyles: { fontSize: 8 },
@@ -129,7 +142,7 @@ function Reports() {
   }, [preview, reportType, queryParams])
 
   return (
-    <div className="container-xl page-enter" style={{ paddingTop: '6rem', paddingBottom: '4rem' }}>
+    <div className="container-xl page-enter" style={{ paddingTop: '1.5rem', paddingBottom: '4rem' }}>
 
       {/* Header */}
       <div className="mb-8">
@@ -147,7 +160,7 @@ function Reports() {
           <button
             key={rt.value}
             onClick={() => { setReportType(rt.value); setRunQuery(false) }}
-            className="p-4 rounded-2xl border text-left transition-all duration-200"
+            className="p-4 rounded-2xl border text-left transition-all duration-200 cursor-pointer"
             style={{
               background: reportType === rt.value ? 'var(--color-primary)' : 'var(--color-surface)',
               borderColor: reportType === rt.value ? 'var(--color-primary)' : 'var(--color-border)',
@@ -204,8 +217,7 @@ function Reports() {
               <select
                 value={hotelId}
                 onChange={e => setHotelId(e.target.value)}
-                className="px-3 py-2 rounded-lg border text-sm"
-                style={{ background: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text-primary)' }}
+                className="form-select"
               >
                 <option value="">All Hotels</option>
                 {myHotels.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}

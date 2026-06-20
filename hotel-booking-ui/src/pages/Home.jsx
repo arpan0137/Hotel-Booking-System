@@ -119,7 +119,7 @@ function Home() {
         className="relative overflow-hidden"
         style={{
           background: 'linear-gradient(160deg, #F8F7F4 0%, #EEF2FF 50%, #F8F7F4 100%)',
-          paddingTop: '8rem',
+          paddingTop: '4rem',
           paddingBottom: '5.5rem',
         }}
       >

@@ -191,7 +191,7 @@ function ManageRooms() {
 
   if (loading) {
     return (
-      <div className="container-xl" style={{ paddingTop: '6rem', paddingBottom: '4rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+      <div className="container-xl" style={{ paddingTop: '1.5rem', paddingBottom: '4rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
         <div className="inline-block w-12 h-12 border-4 border-slate-200 border-t-amber-600 rounded-full animate-spin mb-4"></div>
         <p className="text-sm">Loading rooms and suites...</p>
       </div>
@@ -199,7 +199,7 @@ function ManageRooms() {
   }
 
   return (
-    <div className="container-xl page-enter" style={{ paddingTop: '6rem', paddingBottom: '4rem' }}>
+    <div className="container-xl page-enter" style={{ paddingTop: '1.5rem', paddingBottom: '4rem' }}>
       <button 
         onClick={() => navigate('/hotel-admin')}
         className="mb-8 flex items-center gap-2 font-semibold transition bg-transparent border-none cursor-pointer hover:underline"

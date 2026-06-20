@@ -245,7 +245,7 @@ function HotelDetails() {
 
   if (loadingHotel) {
     return (
-      <div className="container-xl" style={{ paddingTop: '10rem', paddingBottom: '10rem', textAlign: 'center' }}>
+      <div className="container-xl" style={{ paddingTop: '4rem', paddingBottom: '4rem', textAlign: 'center' }}>
         <div className="inline-block w-12 h-12 border-4 border-slate-200 border-t-amber-600 rounded-full animate-spin mb-6"></div>
         <p className="text-body mt-2 font-medium">Loading premium experience...</p>
       </div>
@@ -254,7 +254,7 @@ function HotelDetails() {
 
   if (hotelError || !hotel) {
     return (
-      <div className="container-xl" style={{ paddingTop: '10rem', paddingBottom: '10rem', textAlign: 'center' }}>
+      <div className="container-xl" style={{ paddingTop: '4rem', paddingBottom: '4rem', textAlign: 'center' }}>
         <p className="text-body mb-6 text-xl">Hotel not found.</p>
         <button
           onClick={() => navigate('/')}
@@ -269,11 +269,11 @@ function HotelDetails() {
   const fallbackImage = `https://picsum.photos/seed/${hotel.id}/800/400`
 
   return (
-    <div className="container-xl page-enter" style={{ paddingTop: '6rem', paddingBottom: '4rem' }}>
+    <div className="container-xl page-enter" style={{ paddingTop: '1.5rem', paddingBottom: '4rem' }}>
       {/* Back to Explore */}
       <button
         onClick={() => navigate(-1)}
-        className="group flex items-center gap-2.5 text-sm font-semibold transition-colors cursor-pointer bg-transparent border-none p-0 mb-10"
+        className="group flex items-center gap-2.5 text-sm font-semibold transition-colors cursor-pointer bg-transparent border-none p-0 mb-6"
         style={{ color: 'var(--color-text-muted)' }}
       >
         <span className="w-8 h-8 rounded-full border border-gray-100 flex items-center justify-center transition-all group-hover:border-amber-400 group-hover:text-amber-500">

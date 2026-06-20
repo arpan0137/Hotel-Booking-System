@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState, useEffect } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import HotelCard, { HotelCardSkeleton } from './HotelCard'
 
@@ -26,6 +26,35 @@ function RecommendationSection({
   skeletonCount = 4,
 }) {
   const scrollRef = useRef(null)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(false)
+
+  const checkScroll = () => {
+    const el = scrollRef.current
+    if (!el) return
+    // Allow a margin of 2px for subpixel/rounding issues
+    setCanScrollLeft(el.scrollLeft > 2)
+    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 2)
+  }
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+
+    checkScroll()
+
+    // Add scroll listener
+    el.addEventListener('scroll', checkScroll)
+
+    // ResizeObserver to detect width changes dynamically
+    const observer = new ResizeObserver(() => checkScroll())
+    observer.observe(el)
+
+    return () => {
+      el.removeEventListener('scroll', checkScroll)
+      observer.disconnect()
+    }
+  }, [hotels, isLoading])
 
   const scroll = (dir) => {
     if (!scrollRef.current) return
@@ -83,16 +112,30 @@ function RecommendationSection({
           <div className="hidden sm:flex items-center gap-2 shrink-0">
             <button
               onClick={() => scroll('left')}
-              className="w-9 h-9 rounded-lg flex items-center justify-center border transition-all cursor-pointer"
-              style={{ background: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text-secondary)' }}
+              disabled={!canScrollLeft}
+              className="w-9 h-9 rounded-lg flex items-center justify-center border transition-all"
+              style={{
+                background: 'var(--color-surface)',
+                borderColor: 'var(--color-border)',
+                color: 'var(--color-text-secondary)',
+                cursor: !canScrollLeft ? 'not-allowed' : 'pointer',
+                opacity: !canScrollLeft ? 0.35 : 1
+              }}
               aria-label="Scroll left"
             >
               <ChevronLeft size={16} />
             </button>
             <button
               onClick={() => scroll('right')}
-              className="w-9 h-9 rounded-lg flex items-center justify-center border transition-all cursor-pointer"
-              style={{ background: 'var(--color-surface)', borderColor: 'var(--color-border)', color: 'var(--color-text-secondary)' }}
+              disabled={!canScrollRight}
+              className="w-9 h-9 rounded-lg flex items-center justify-center border transition-all"
+              style={{
+                background: 'var(--color-surface)',
+                borderColor: 'var(--color-border)',
+                color: 'var(--color-text-secondary)',
+                cursor: !canScrollRight ? 'not-allowed' : 'pointer',
+                opacity: !canScrollRight ? 0.35 : 1
+              }}
               aria-label="Scroll right"
             >
               <ChevronRight size={16} />
@@ -147,25 +190,7 @@ function RecommendedHotelCard({ hotel }) {
     description:  '',
   }
 
-  return (
-    <div className="relative">
-      {hotel.reasonTag && hotel.reasonTag !== 'Featured' && (
-        <span
-          className="absolute top-3 left-1/2 -translate-x-1/2 z-10 text-[10px] font-bold uppercase tracking-[0.18em] px-3 py-1 rounded-full whitespace-nowrap"
-          style={{
-            background: 'rgba(0,0,0,0.52)',
-            color: '#F0C96A',
-            backdropFilter: 'blur(6px)',
-            pointerEvents: 'none',
-          }}
-          aria-label={hotel.reasonTag}
-        >
-          {hotel.reasonTag}
-        </span>
-      )}
-      <HotelCard hotel={normalized} />
-    </div>
-  )
+  return <HotelCard hotel={normalized} />
 }
 
 export default RecommendationSection

@@ -80,4 +80,46 @@ public class AdminController : ControllerBase
 
         return Ok(new { message = $"{user.Name} rejected." });
     }
+
+    // GET /api/admin/hotel-ownership
+    [HttpGet("hotel-ownership")]
+    public async Task<IActionResult> GetHotelOwnership()
+    {
+        var hotelAdmins = await _context.Users
+            .Where(u => u.Role == "hotel_admin" && u.Status == "approved")
+            .OrderBy(u => u.Name)
+            .ToListAsync();
+
+        var result = new List<object>();
+
+        foreach (var admin in hotelAdmins)
+        {
+            var hotels = await _context.Hotels
+                .Where(h => h.OwnerId == admin.Id)
+                .Select(h => new
+                {
+                    h.Id,
+                    h.Name,
+                    h.Location,
+                    h.StarCategory,
+                    h.Rating,
+                    h.PricePerNight,
+                    h.AvailableRooms,
+                    h.CreatedAt
+                })
+                .OrderBy(h => h.Name)
+                .ToListAsync();
+
+            result.Add(new
+            {
+                AdminId   = admin.Id,
+                AdminName = admin.Name,
+                AdminEmail = admin.Email,
+                HotelCount = hotels.Count,
+                Hotels     = hotels
+            });
+        }
+
+        return Ok(result);
+    }
 }

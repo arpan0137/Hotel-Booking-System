@@ -347,6 +347,39 @@
   margin-bottom: 0.375rem;
 }
 
+/* ─── Select / Dropdown ──────────────────────────────────── */
+.form-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  padding: 0.625rem 2.5rem 0.625rem 1rem;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  background-color: var(--color-surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237A746D' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  outline: none;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  line-height: 1.5;
+}
+
+.form-select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.08);
+}
+
+.form-select:hover {
+  border-color: #C8C2B8;
+}
+
+
 /* ─── Badge / Status Pills ───────────────────────────────── */
 .badge {
   display: inline-flex;
@@ -646,3 +679,28 @@ input[type='date'] { accent-color: var(--color-primary); }
   color: var(--color-text-light) !important;
   font-weight: 400 !important;
 }
+
+/* ─── Chart Draw Animation ────────────────────────────────── */
+/* Targets the SVG path Recharts renders for the Line series   */
+@keyframes svgLineDraw {
+  to { stroke-dashoffset: 0; }
+}
+
+.chart-draw .recharts-line-curve {
+  stroke-dasharray: 3000;
+  stroke-dashoffset: 3000;
+  animation: svgLineDraw 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* ─── Remove Recharts Focus Outlines ───────────────────────── */
+.recharts-wrapper,
+.recharts-wrapper * {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.recharts-wrapper {
+  cursor: pointer !important;
+}
+
+
